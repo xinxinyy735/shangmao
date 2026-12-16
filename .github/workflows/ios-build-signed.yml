@@ -1,0 +1,138 @@
+name: iOS build (signed ipa)
+
+# 用自己的签名证书在 GitHub 的 macOS runner 上编译**已签名**的 ipa，可直接安装。
+#
+# 需要先在仓库 Settings → Secrets and variables → Actions 里加这些 Secret：
+#   TEAM_ID               Apple Developer Team ID（10 位）
+#   BUNDLE_ID             cn.tgu.shangmao（要和描述文件里的 App ID 一致）
+#   PROFILE_SPECIFIER     描述文件的 Name（不是文件名）
+#   EXPORT_METHOD         development / ad-hoc / app-store / enterprise
+#   CERT_P12_BASE64       导出的 .p12 的 base64
+#   CERT_PASSWORD         .p12 的导出密码
+#   PROFILE_BASE64        .mobileprovision 的 base64
+#   KEYCHAIN_PASSWORD     随便设一个临时密码（CI 内部用）
+#
+# 生成 base64（Windows PowerShell）：
+#   [Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.p12"))  > cert.b64
+# 生成 base64（macOS）：
+#   base64 -i cert.p12 -o cert.b64
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build-signed.yml'
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        working-directory: ios/ShangmaoAssistant
+        run: xcodegen generate
+
+      - name: Prepare signing assets
+        env:
+          CERT_P12_BASE64: ${{ secrets.CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN=build.keychain
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+
+          echo "$CERT_P12_BASE64" | base64 --decode > cert.p12
+          security import cert.p12 -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_BASE64" | base64 --decode > profile.mobileprovision
+          cp profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      - name: Archive
+        working-directory: ios/ShangmaoAssistant
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          PROFILE_SPECIFIER: ${{ secrets.PROFILE_SPECIFIER }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ShangmaoAssistant.xcodeproj \
+            -scheme ShangmaoAssistant \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_SPECIFIER" \
+            archive | tee archive.log
+
+      - name: Export ipa
+        working-directory: ios/ShangmaoAssistant
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+          PROFILE_SPECIFIER: ${{ secrets.PROFILE_SPECIFIER }}
+          EXPORT_METHOD: ${{ secrets.EXPORT_METHOD }}
+        run: |
+          set -euo pipefail
+          METHOD="${EXPORT_METHOD:-ad-hoc}"
+          cat > ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>${METHOD}</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>stripSwiftSymbols</key><true/>
+            <key>compileBitcode</key><false/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_SPECIFIER}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/App.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/ipa \
+            -allowProvisioningUpdates
+          ls -lh build/ipa
+
+      - name: Upload ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShangmaoAssistant-signed
+          path: ios/ShangmaoAssistant/build/ipa/*.ipa
+          retention-days: 30
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-signed-build-log
+          path: |
+            ios/ShangmaoAssistant/archive.log
+            ios/ShangmaoAssistant/build.log
+          retention-days: 7
