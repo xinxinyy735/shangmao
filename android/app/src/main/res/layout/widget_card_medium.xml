@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4×2 版式参考 f3ngka0/youwu 的 widget_next_class_medium.xml：
+     左栏同 2×2 + 1dp 分隔 + 右栏「今日课程」+ 34dp 高课程行 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wm_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/wm_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="11dp"
+        android:paddingBottom="11dp"
+        android:background="@drawable/w_card_bg">
+
+        <!-- 左栏 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="0.86"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="20dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <LinearLayout
+                    android:id="@+id/wm_chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingLeft="7dp"
+                    android:paddingRight="7dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:background="@drawable/w_badge_gray">
+
+                    <TextView
+                        android:id="@+id/wm_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="9sp"
+                        android:textColor="@color/w_gray"
+                        android:maxLines="1"
+                        android:text="下一节课" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/wm_week"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="10sp"
+                    android:textColor="@color/w_text3"
+                    android:maxLines="1"
+                    android:text="第 13 周" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wm_big_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="5dp">
+
+                <TextView
+                    android:id="@+id/wm_prefix"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:layout_marginRight="4dp"
+                    android:paddingBottom="4dp"
+                    android:textSize="9sp"
+                    android:textColor="@color/w_text3"
+                    android:maxLines="1"
+                    android:text="距离上课" />
+
+                <TextView
+                    android:id="@+id/wm_big"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="32sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/w_orange"
+                    android:maxLines="1"
+                    android:text="42" />
+
+                <TextView
+                    android:id="@+id/wm_unit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:paddingBottom="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:textSize="11sp"
+                    android:textColor="@color/w_text3"
+                    android:maxLines="1"
+                    android:text="分钟后" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wm_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/w_text"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="高等数学" />
+
+            <TextView
+                android:id="@+id/wm_room"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="11sp"
+                android:textColor="@color/w_text3"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="A栋 203" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/wm_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingLeft="10dp"
+                android:paddingRight="7dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp"
+                android:background="@drawable/w_soft_blue">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/wm_card_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="9sp"
+                        android:textColor="@color/w_text3"
+                        android:maxLines="1"
+                        android:text="还剩" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/wm_card_main"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/w_green"
+                            android:maxLines="1"
+                            android:text="38" />
+
+                        <TextView
+                            android:id="@+id/wm_card_post"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginLeft="3dp"
+                            android:textSize="9sp"
+                            android:textColor="@color/w_text3"
+                            android:maxLines="1"
+                            android:text="分钟" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/wm_ring"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 分隔 -->
+        <TextView
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="9dp"
+            android:layout_marginRight="9dp"
+            android:layout_marginTop="3dp"
+            android:layout_marginBottom="3dp"
+            android:background="@color/w_divider" />
+
+        <!-- 右栏：今日课程 -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/wm_right_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="11sp"
+                    android:textColor="@color/w_text2"
+                    android:maxLines="1"
+                    android:text="今日课程" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/wm_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="9sp"
+                    android:textColor="@color/w_text3"
+                    android:maxLines="1"
+                    android:text="4 节" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wm_row1"
+                style="@style/WmRow">
+                <TextView android:id="@+id/wm_dot1" style="@style/WmDot" />
+                <TextView android:id="@+id/wm_t1" style="@style/WmTime" />
+                <TextView android:id="@+id/wm_n1" style="@style/WmName" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wm_row2"
+                style="@style/WmRow">
+                <TextView android:id="@+id/wm_dot2" style="@style/WmDot" />
+                <TextView android:id="@+id/wm_t2" style="@style/WmTime" />
+                <TextView android:id="@+id/wm_n2" style="@style/WmName" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wm_row3"
+                style="@style/WmRow">
+                <TextView android:id="@+id/wm_dot3" style="@style/WmDot" />
+                <TextView android:id="@+id/wm_t3" style="@style/WmTime" />
+                <TextView android:id="@+id/wm_n3" style="@style/WmName" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/wm_row4"
+                style="@style/WmRow">
+                <TextView android:id="@+id/wm_dot4" style="@style/WmDot" />
+                <TextView android:id="@+id/wm_t4" style="@style/WmTime" />
+                <TextView android:id="@+id/wm_n4" style="@style/WmName" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wm_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:textSize="10sp"
+                android:textColor="@color/w_text3"
+                android:maxLines="2"
+                android:visibility="gone"
+                android:text="今天没有课程" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

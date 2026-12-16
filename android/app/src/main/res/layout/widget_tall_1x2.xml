@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w2_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="7dp"
+    android:background="@drawable/widget_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/w2_state"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="今日"
+            android:textColor="#1F8A4C" />
+
+        <TextView
+            android:id="@+id/w2_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="9sp"
+            android:text="0 节"
+            android:textColor="#9AA0AE" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w2_row1"
+        style="@style/WidgetTallRow">
+        <TextView android:id="@+id/w2_dot1" style="@style/WidgetDotSmall" />
+        <TextView android:id="@+id/w2_t1" style="@style/WidgetTallTime" />
+        <TextView android:id="@+id/w2_n1" style="@style/WidgetTallName" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w2_row2"
+        style="@style/WidgetTallRow">
+        <TextView android:id="@+id/w2_dot2" style="@style/WidgetDotSmall" />
+        <TextView android:id="@+id/w2_t2" style="@style/WidgetTallTime" />
+        <TextView android:id="@+id/w2_n2" style="@style/WidgetTallName" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w2_row3"
+        style="@style/WidgetTallRow">
+        <TextView android:id="@+id/w2_dot3" style="@style/WidgetDotSmall" />
+        <TextView android:id="@+id/w2_t3" style="@style/WidgetTallTime" />
+        <TextView android:id="@+id/w2_n3" style="@style/WidgetTallName" />
+    </LinearLayout>
+</LinearLayout>

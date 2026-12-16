@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#F4F4F7</color>
+    <color name="ic_launcher_background">#5074F6</color>
+
+    <!-- 小组件配色（参考 youwu 的 w_* 体系） -->
+    <color name="w_text">#14161A</color>
+    <color name="w_text2">#4A4F57</color>
+    <color name="w_text3">#9AA0A8</color>
+    <color name="w_orange">#F2673A</color>
+    <color name="w_green">#22A05A</color>
+    <color name="w_blue">#2F6BDD</color>
+    <color name="w_gray">#6B7280</color>
+    <color name="w_divider">#F0F1F4</color>
+    <color name="w_soft_blue">#EEF4FF</color>
+    <color name="w_card">#FFFFFF</color>
+</resources>

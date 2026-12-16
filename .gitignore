@@ -2,3 +2,9 @@ build/
 out/
 *.xcuserstate
 .DS_Store
+*.apk
+*.idsig
+android/signing/
+android/build/
+tgu-h5/dist/
+.toolchain/
