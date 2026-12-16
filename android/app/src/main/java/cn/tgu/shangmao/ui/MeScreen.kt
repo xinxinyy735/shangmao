@@ -1,0 +1,79 @@
+package cn.tgu.shangmao.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.tgu.shangmao.data.CourseStore
+
+@Composable
+fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit) {
+    val store = remember { CourseStore(ctx) }
+    var user by remember { mutableStateOf(store.user()) }
+    var pass by remember { mutableStateOf(store.pass()) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text("教务账号", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        OutlinedTextField(
+            value = user,
+            onValueChange = { user = it },
+            label = { Text("学号 / 工号") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        )
+        OutlinedTextField(
+            value = pass,
+            onValueChange = { pass = it },
+            label = { Text("密码") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        )
+        Button(
+            onClick = {
+                store.saveCred(user.trim(), pass)
+                onSync()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("登录并同步课表") }
+
+        Spacer(Modifier.height(20.dp))
+        Text("课表", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Text("当前第 $week 周")
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = { onWeek(week - 1) }) { Text("-") }
+            TextButton(onClick = { onWeek(week + 1) }) { Text("+") }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Text("关于", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text("版本 2.0.0", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("开源仓库 github.com/xinxinyy735/shangmao", fontSize = 13.sp)
+    }
+}

@@ -1,54 +1,72 @@
-//
-//  App.swift
-//  商贸助手 · iOS
-//
-//  入口：SwiftUI + 一个全屏 WKWebView 壳，界面全部复用 tgu-h5 的 index.html。
-//  与安卓版是两套独立工程（本目录不引用 android/ 下任何文件）。
-//
 import SwiftUI
+import ShangmaoCore
 
 @main
-struct ShangmaoAssistantApp: App {
+struct ShangmaoApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
         WindowGroup {
-            WebShell(model: model)
-                .ignoresSafeArea(.container, edges: [])
-                .preferredColorScheme(nil)
-                .onAppear { model.bootstrap() }
+            RootView().environmentObject(model)
         }
     }
 }
 
-/// 全局状态：本地存储、凭据、通知、报告
 final class AppModel: ObservableObject {
-    @Published var syncPayload: String = ""
+    @Published var courses: [Course] = []
+    @Published var week: Int = 1
 
     let creds = Creds()
-    let notifier = Notifier()
-    let reporter = Reporter()
+    private let coursesKey = "sm.courses.v2"
+    private let weekKey = "sm.week.v2"
 
-    private(set) var nickname: String = UserDefaults.standard.string(forKey: "nick_name") ?? ""
-    private(set) var welcomeDone: Bool = UserDefaults.standard.bool(forKey: "welcome_done")
-
-    func bootstrap() {
-        notifier.requestAuthorization()
-        // 首次启动先补一个默认昵称，欢迎页逻辑在 H5 里（也可以后续加原生欢迎页）
-        if nickname.isEmpty {
-            nickname = "同学"
-            UserDefaults.standard.set(nickname, forKey: "nick_name")
+    init() {
+        if let data = UserDefaults.standard.data(forKey: coursesKey),
+           let list = try? JSONDecoder().decode([Course].self, from: data) {
+            courses = list
         }
+        let w = UserDefaults.standard.integer(forKey: weekKey)
+        week = w > 0 ? w : AppModel.semesterWeek()
     }
 
-    func setNickname(_ n: String) {
-        nickname = n
-        UserDefaults.standard.set(n, forKey: "nick_name")
-        UserDefaults.standard.set(true, forKey: "welcome_done")
+    /// 默认以 2026-09-07（周一）为第一周，按上海时区算
+    static func semesterWeek() -> Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        var c = DateComponents()
+        c.year = 2026
+        c.month = 9
+        c.day = 7
+        guard let start = cal.date(from: c) else { return 1 }
+        let days = cal.dateComponents([.day],
+                                      from: cal.startOfDay(for: start),
+                                      to: cal.startOfDay(for: Date())).day ?? 0
+        return max(1, days / 7 + 1)
     }
 
-    var appVersion: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-        return v ?? "1.0.0"
+    static func todayWeekday() -> Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        let w = cal.component(.weekday, from: Date())  // 1 = Sun ... 7 = Sat
+        return w == 1 ? 7 : w - 1
+    }
+
+    func save() {
+        if let data = try? JSONEncoder().encode(courses) {
+            UserDefaults.standard.set(data, forKey: coursesKey)
+        }
+        UserDefaults.standard.set(week, forKey: weekKey)
+    }
+
+    func apply(json: String) {
+        let list = Course.parse(json: json)
+        if list.isEmpty { return }
+        courses = list
+        save()
+    }
+
+    func setWeek(_ w: Int) {
+        week = min(30, max(1, w))
+        save()
     }
 }
