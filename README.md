@@ -22,9 +22,10 @@
 - 周次调整
 - 版本与开源仓库
 
-## 安装
+## 下载安装（任何人都可以下）
 
-GitHub Releases：
+- **全部版本**：https://github.com/xinxinyy735/shangmao/releases
+- **最新版 v2.0.0**：[Android APK](https://github.com/xinxinyy735/shangmao/releases/download/v2.0.0/Tgu-Shangmao-2.0.0-debug.apk) · [iOS IPA](https://github.com/xinxinyy735/shangmao/releases/download/v2.0.0/ShangmaoAssistant-unsigned-2.0.0.ipa)
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
@@ -43,6 +44,7 @@ GitHub Releases：
 - Android：`cd android && gradle :app:assembleDebug`（JDK 17 + Android SDK 34）
 - iOS：`cd ios/ShangmaoAssistant && xcodegen generate && xcodebuild ...`（macOS / Xcode）
 - CI：`.github/workflows/android-build.yml`（ubuntu）、`.github/workflows/ios-build.yml`（macos-15）
+- 发布：打 tag（如 `v2.0.0`）或手动运行 `.github/workflows/release.yml`，自动编译 APK + IPA 并挂到 Releases
 
 详见 [BUILD.md](BUILD.md)。
 
