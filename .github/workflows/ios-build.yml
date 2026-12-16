@@ -1,0 +1,76 @@
+name: iOS build (unsigned ipa)
+
+# 在 GitHub 的 macOS runner 上编译 iOS 工程，产出**未签名**的 .ipa。
+# 未签名 ipa 不能直接点开安装，需要用电脑上的 Sideloadly / AltStore 用自己的 Apple ID 重签后装进手机。
+#
+# 触发方式：
+#   1. 把整个仓库（含 ios/ 目录）推到 GitHub
+#   2. Actions → iOS build → Run workflow
+#   3. 跑完在 Artifacts 里下载 ShangmaoAssistant-unsigned.ipa
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios/ShangmaoAssistant
+        run: xcodegen generate
+
+      - name: Build (no signing)
+        working-directory: ios/ShangmaoAssistant
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ShangmaoAssistant.xcodeproj \
+            -scheme ShangmaoAssistant \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build | tee build.log
+
+      - name: Package unsigned ipa
+        working-directory: ios/ShangmaoAssistant
+        run: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "app: $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ShangmaoAssistant-unsigned.ipa Payload
+          ls -lh ShangmaoAssistant-unsigned.ipa
+
+      - name: Upload ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShangmaoAssistant-unsigned
+          path: ios/ShangmaoAssistant/ShangmaoAssistant-unsigned.ipa
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios/ShangmaoAssistant/build.log
+          retention-days: 7
