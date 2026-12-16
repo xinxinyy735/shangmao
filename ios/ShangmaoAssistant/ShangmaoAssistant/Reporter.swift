@@ -72,6 +72,7 @@ final class Reporter {
 
         // AES-256-CBC/PKCS7
         var ct = Data(count: plain.count + kCCBlockSizeAES128)
+        let ctCap = ct.count
         var outLen = 0
         let status: CCCryptorStatus = ct.withUnsafeMutableBytes { (outBytes: UnsafeMutableRawBufferPointer) -> CCCryptorStatus in
             plain.withUnsafeBytes { (inBytes: UnsafeRawBufferPointer) -> CCCryptorStatus in
@@ -83,7 +84,7 @@ final class Reporter {
                                 keyBytes.baseAddress, aesKey.count,
                                 ivBytes.baseAddress,
                                 inBytes.baseAddress, plain.count,
-                                outBytes.baseAddress, ct.count,
+                                outBytes.baseAddress, ctCap,
                                 &outLen)
                     }
                 }
