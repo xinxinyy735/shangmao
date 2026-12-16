@@ -32,6 +32,10 @@ class LoginActivity : Activity() {
         w.settings.domStorageEnabled = true
         w.settings.useWideViewPort = true
         w.settings.loadWithOverviewMode = true
+        w.settings.textZoom = 100
+        w.settings.setSupportZoom(false)
+        w.settings.builtInZoomControls = false
+        w.settings.loadWithOverviewMode = true
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
 
@@ -39,6 +43,7 @@ class LoginActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (done) return
                 tries++
+                view.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m);}if(m){m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');}})()", null)
                 if (tries > 30) {
                     finish()
                     return

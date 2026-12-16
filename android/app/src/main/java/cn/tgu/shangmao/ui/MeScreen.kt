@@ -1,6 +1,8 @@
 package cn.tgu.shangmao.ui
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -73,7 +75,9 @@ fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit)
 
         Spacer(Modifier.height(20.dp))
         Text("关于", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text("版本 2.0.0", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        Text("开源仓库 github.com/xinxinyy735/shangmao", fontSize = 13.sp)
+        Text("版本 2.0.1", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        TextButton(onClick = {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
+        }) { Text("开源地址：github.com/xinxinyy735/shangmao") }
     }
 }

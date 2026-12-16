@@ -44,13 +44,20 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
         let cfg = WKWebViewConfiguration()
         cfg.allowsInlineMediaPlayback = true
+        cfg.defaultWebpagePreferences.preferredContentMode = .mobile
+        let viewportFix = "var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m);}if(m){m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');}"
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: hookJS + "\n" + Self.autofillJS,
                                        injectionTime: .atDocumentStart,
                                        forMainFrameOnly: false))
+        ucc.addUserScript(WKUserScript(source: viewportFix,
+                                       injectionTime: .atDocumentEnd,
+                                       forMainFrameOnly: false))
         cfg.userContentController = ucc
 
         web = WKWebView(frame: view.bounds, configuration: cfg)
+        web.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+        web.pageZoom = 1.0
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
         web.uiDelegate = self

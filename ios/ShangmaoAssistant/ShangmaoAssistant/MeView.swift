@@ -36,7 +36,7 @@ struct MeView: View {
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                             .foregroundStyle(.secondary)
                     }
-                    Link("开源仓库", destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
+                    Link("开源地址：github.com/xinxinyy735/shangmao", destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
                 }
             }
             .navigationTitle("我的")
