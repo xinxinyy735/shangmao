@@ -93,16 +93,20 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
         let url = webView.url?.absoluteString ?? ""
         Logger.shared.i("portal page \(url)")
 
-        if !autofilled, creds.has(.portal),
-           url.contains("authserver/login") || url.contains("/cas/") || url.contains("login") {
-            autofilled = true
-            let u = creds.user(realm: .portal)
-            let p = creds.pass(realm: .portal)
-            webView.evaluateJavaScript("window.__TGU_AUTOFILL(\(BridgeJS.jsString(u)), \(BridgeJS.jsString(p)))") { ok, _ in
-                Logger.shared.i("portal autofill ok=\(String(describing: ok))")
-            }
-        }
+        tryAutofillIfNeeded()
         scheduleGrab()
+    }
+
+    /// 每个页面都试一次自动填表：只有真的找到登录框并点下去才置 autofilled
+    private func tryAutofillIfNeeded() {
+        guard !autofilled, creds != nil, creds.has(.portal) else { return }
+        let u = creds.user(realm: .portal)
+        let p = creds.pass(realm: .portal)
+        web.evaluateJavaScript("(function(){return !!(window.__TGU_AUTOFILL && window.__TGU_AUTOFILL(\(BridgeJS.jsString(u)), \(BridgeJS.jsString(p))));})()") { ok, _ in
+            let done = (ok as? Bool) ?? ((ok as? NSNumber)?.boolValue ?? false)
+            if done { self.autofilled = true }
+            Logger.shared.i("portal autofill active=\(done)")
+        }
     }
 
     private func scheduleGrab() {

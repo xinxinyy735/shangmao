@@ -132,14 +132,44 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     // MARK: - 门户
 
     private func openPortal(mode: String, prefill: String) {
+        if model.creds.has(.portal) {
+            presentPortal(mode: mode, prefill: prefill)
+            return
+        }
+        // 第一次同步：收一次学工号 + 密码，存 Keychain（与安卓 LoginActivity 对齐）
+        let alert = UIAlertController(title: "登录教务", message: "首次同步需要填写学工号和密码，只保存在本机。", preferredStyle: .alert)
+        alert.addTextField { tf in
+            tf.placeholder = "学号 / 工号"
+            tf.autocapitalizationType = .none
+            tf.autocorrectionType = .no
+        }
+        alert.addTextField { tf in
+            tf.placeholder = "密码"
+            tf.isSecureTextEntry = true
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "登录", style: .default) { [weak self, weak alert] _ in
+            guard let self = self, let tfs = alert?.textFields, tfs.count >= 2 else { return }
+            let u = (tfs[0].text ?? "").trimmingCharacters(in: .whitespaces)
+            let p = tfs[1].text ?? ""
+            if u.isEmpty || p.isEmpty { return }
+            self.model.creds.save(realm: .portal, user: u, pass: p)
+            self.injectCache()
+            self.presentPortal(mode: mode, prefill: prefill)
+        })
+        present(alert, animated: true)
+    }
+
+    private func presentPortal(mode: String, prefill: String) {
         let vc = PortalViewController()
         vc.mode = mode
         vc.prefill = prefill
         vc.creds = model.creds
+        let syncMode = mode == "admin" ? "admin" : "student"
         vc.onResult = { [weak self] json in
             guard let self = self else { return }
             self.injectCache()
-            self.web.evaluateJavaScript("window.TguSync && window.TguSync(\(BridgeJS.jsString(json)), 'admin')",
+            self.web.evaluateJavaScript("window.TguSync && window.TguSync(\(BridgeJS.jsString(json)), \(BridgeJS.jsString(syncMode)))",
                                         completionHandler: nil)
         }
         let nav = UINavigationController(rootViewController: vc)
