@@ -41,19 +41,22 @@ struct WelcomeGateView: View {
 struct RootGate: View {
     @ObservedObject var model: AppModel
     @AppStorage("welcome_done") private var welcomeDone = false
+    @AppStorage("portal_creds_done") private var credsDone = false
 
     var body: some View {
-        if welcomeDone {
-            WebShell(model: model)
-                .ignoresSafeArea(.container, edges: [])
-                .preferredColorScheme(nil)
-                .onAppear { model.bootstrap() }
-        } else {
+        if !welcomeDone {
             WelcomeGateView { name in
                 let real = name.isEmpty ? "同学" : name
                 model.setNickname(real)
                 welcomeDone = true
             }
+        } else if !credsDone {
+            PortalCredsView(model: model)
+        } else {
+            WebShell(model: model)
+                .ignoresSafeArea()
+                .preferredColorScheme(nil)
+                .onAppear { model.bootstrap() }
         }
     }
 }
