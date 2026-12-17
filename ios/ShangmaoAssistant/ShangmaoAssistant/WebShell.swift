@@ -121,6 +121,33 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         }
     }
 
+    private func jsCall(_ fn: String, _ json: String) {
+        let js = "window.\(fn)(\(BridgeJS.jsString(json)))"
+        DispatchQueue.main.async { self.web?.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    private var watchTimer: Timer?
+    private func startWatch(goodsId: String, name: String) {
+        watchTimer?.invalidate()
+        var wasRunning = false
+        watchTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            DispatchQueue.global().async {
+                let d = PgWash.shared.detailOnly(goodsId)
+                let st = (d["status"] as? String) ?? ""
+                let remain = (d["remain"] as? Int) ?? 0
+                DispatchQueue.main.async {
+                    if st == "running" || remain > 0 { wasRunning = true; return }
+                    if wasRunning {
+                        t.invalidate()
+                        self.jsCall("__pgWashDone", name)
+                        self.model.notifier.notify(title: "衣服洗好了", body: "「\(name)」洗好了，记得去取")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - 注入缓存
 
     private func injectCache() {
