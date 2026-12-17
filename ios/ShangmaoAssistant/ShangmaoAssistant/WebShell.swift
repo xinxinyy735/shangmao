@@ -90,52 +90,34 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     }
 
     private func openPickup(_ kind: String) {
+        let tbWeb = "https://pages-fast.m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true"
+        let pddWeb = "https://m.pinduoduo.net/mdkd/package?entry_source=18&extra_params=from_wx_jump%3D1&p_channel=0"
+        let cnWeb = "https://market.m.taobao.com/app/cn-yz/multi-activity/authCode.html?bizEntry=ALIPAY_GUOGUO"
+        let jdWeb = "https://order.jd.com/center/list.action"
+        let tbH5 = tbWeb.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? tbWeb
         let schemes: [String: String] = [
-            "taobao": "taobao://m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
-            "pinduoduo": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
             "cainiao": "cainiao://",
+            "taobao": "taobao://" + "m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
+            "taobao_pending": "tbopen://m.taobao.com/tbopen/index.html?h5Url=" + tbH5,
+            "pinduoduo": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
+            "pinduoduo_pending": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
             "jd": "openapp.jdmobile://virtual?params=%7B%22category%22%3A%22jump%22%2C%22des%22%3A%22m%22%7D"
         ]
         let web: [String: String] = [
-            "taobao": "https://pages-fast.m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
-            "pinduoduo": "https://m.pinduoduo.net/mdkd/package?entry_source=18&amp;extra_params=from_wx_jump%3D1&amp;p_channel=0",
-            "cainiao": "https://market.m.taobao.com/app/cn-yz/multi-activity/authCode.html?bizEntry=ALIPAY_GUOGUO",
-            "jd": "https://order.jd.com/center/list.action"
+            "cainiao": cnWeb,
+            "taobao": tbWeb,
+            "taobao_pending": tbWeb,
+            "pinduoduo": pddWeb,
+            "pinduoduo_pending": pddWeb,
+            "jd": jdWeb
         ]
-        let fallback = URL(string: web[kind] ?? web["taobao"]!)
+        let fallback = URL(string: web[kind] ?? tbWeb)
         if let s = schemes[kind], let u = URL(string: s) {
             UIApplication.shared.open(u, options: [:]) { ok in
                 if !ok, let fb = fallback { UIApplication.shared.open(fb) }
             }
         } else if let fb = fallback {
             UIApplication.shared.open(fb)
-        }
-    }
-
-    private func jsCall(_ fn: String, _ json: String) {
-        let js = "window.\(fn)(\(BridgeJS.jsString(json)))"
-        DispatchQueue.main.async { self.web?.evaluateJavaScript(js, completionHandler: nil) }
-    }
-
-    private var watchTimer: Timer?
-    private func startWatch(goodsId: String, name: String) {
-        watchTimer?.invalidate()
-        var wasRunning = false
-        watchTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] t in
-            guard let self = self else { t.invalidate(); return }
-            DispatchQueue.global().async {
-                let d = PgWash.shared.detailOnly(goodsId)
-                let st = (d["status"] as? String) ?? ""
-                let remain = (d["remain"] as? Int) ?? 0
-                DispatchQueue.main.async {
-                    if st == "running" || remain > 0 { wasRunning = true; return }
-                    if wasRunning {
-                        t.invalidate()
-                        self.jsCall("__pgWashDone", name)
-                        self.model.notifier.notify(title: "衣服洗好了", body: "「\(name)」洗好了，记得去取")
-                    }
-                }
-            }
         }
     }
 
