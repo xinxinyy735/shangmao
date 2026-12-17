@@ -131,7 +131,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
 
         // 关于
         Column(Modifier.fillMaxWidth().tguCard().padding(14.dp)) {
-            TguRow(icon = "ℹ️", title = "关于商贸助手", sub = "v2.11.0") {
+            TguRow(icon = "ℹ️", title = "关于商贸助手", sub = "v2.12.0") {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
             }
             TguRow(icon = "🐞", title = "向开发者报告问题", sub = "去 GitHub 提 Issue") {
@@ -140,7 +140,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
         }
 
         Text(
-            "商贸助手 v2.11.0\n数据只存这台设备",
+            "商贸助手 v2.12.0\n数据只存这台设备",
             color = TguSub, fontSize = 11.5.sp,
             modifier = Modifier.padding(top = 16.dp, bottom = 24.dp).fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

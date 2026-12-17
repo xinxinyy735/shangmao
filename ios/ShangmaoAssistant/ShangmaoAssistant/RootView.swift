@@ -29,6 +29,9 @@ struct RootView: View {
 
 struct TguTabBar: View {
     @Binding var tab: Int
+    @AppStorage("glass") private var glass: Double = 50
+
+    private var glassAlpha: Double { max(0.72, 0.55 + 0.45 * (glass / 100)) }
     private let items: [(String, String)] = [
         ("课", "课程"), ("日", "日程"), ("学", "学习"), ("生", "生活"), ("我", "我的")
     ]
@@ -58,7 +61,7 @@ struct TguTabBar: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 6)
-        .background(Color.white.opacity(0.97))
+        .background(Color.white.opacity(glassAlpha))
         .cornerRadius(26)
         .shadow(color: Color.black.opacity(0.12), radius: 10, x: 0, y: 4)
         .padding(.horizontal, 10)

@@ -31,7 +31,10 @@ struct TguPageHeader: View {
 }
 
 struct TguCard<Content: View>: View {
+    @AppStorage("glass") private var glass: Double = 50
     private let content: Content
+
+    private var glassAlpha: Double { 0.55 + 0.45 * (glass / 100) }
 
     init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -42,7 +45,7 @@ struct TguCard<Content: View>: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.tguCard)
+            .background(Color.tguCard.opacity(glassAlpha))
             .cornerRadius(20)
             .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 4)
     }

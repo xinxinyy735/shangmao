@@ -100,7 +100,7 @@ struct SettingsView: View {
 
                     TguCard {
                         VStack(alignment: .leading, spacing: 0) {
-                            TguRow(icon: "ℹ️", title: "关于商贸助手", sub: "v2.11.0")
+                            TguRow(icon: "ℹ️", title: "关于商贸助手", sub: "v2.12.0")
                                 .onTapGesture {
                                     if let url = URL(string: "https://github.com/xinxinyy735/shangmao") {
                                         UIApplication.shared.open(url)
@@ -116,7 +116,7 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16)
 
-                    Text("商贸助手 v2.11.0\n数据只存这台设备")
+                    Text("商贸助手 v2.12.0\n数据只存这台设备")
                         .font(.system(size: 11.5))
                         .foregroundColor(.tguSub)
                         .frame(maxWidth: .infinity)
