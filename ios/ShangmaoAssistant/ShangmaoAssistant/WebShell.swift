@@ -6,6 +6,7 @@
 //  并处理 TguNative 里那几个需要原生的能力：打开门户、通知、复制、外部链接、报告、换 logo。
 //
 import SwiftUI
+import WidgetKit
 import WebKit
 import UIKit
 import PhotosUI
@@ -227,6 +228,12 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
                     UIApplication.shared.open(url)
                 }
             }
+        case "updateWidget":
+            let payload = (args.first as? String) ?? "{}"
+            if let d = UserDefaults(suiteName: "group.cn.tgu.shangmao") {
+                d.set(payload, forKey: "widget_payload")
+            }
+            WidgetCenter.shared.reloadAllTimelines()
         case "openCxStudy":
             let url = (args.first as? String) ?? "https://i.chaoxing.com"
             openWeb(url, title: "学习通")

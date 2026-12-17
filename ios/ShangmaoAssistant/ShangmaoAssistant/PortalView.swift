@@ -30,6 +30,9 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private let portalURL = "https://portal.casb.jsbc.edu.cn:5443/"
     private let timetableURL = "https://jwglqz.jsbc.edu.cn/jsxsd/sso.jsp?jumpUrl=/xskb/xskb_list.do"
+    private var dormBase = ""
+    private var dormJumped = false
+    private let desktopUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -54,6 +57,9 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
         web.uiDelegate = self
+        if mode == "dorm" {
+            web.customUserAgent = desktopUA
+        }
         view.addSubview(web)
 
         Logger.shared.i("portal open mode=\(mode) extract=\(extractJS.count)B")
@@ -92,20 +98,41 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         let url = webView.url?.absoluteString ?? ""
         Logger.shared.i("portal page \(url)")
+        captureDormBase(url)
+        if mode == "dorm" && !dormJumped && !dormBase.isEmpty && !url.contains("sswsapp") {
+            jumpDorm()
+            return
+        }
 
-        tryAutofillIfNeeded()
+        if !autofilled, creds.has(.portal),
+           url.contains("authserver/login") || url.contains("/cas/") || url.contains("login") {
+            autofilled = true
+            let u = creds.user(realm: .portal)
+            let p = creds.pass(realm: .portal)
+            webView.evaluateJavaScript("window.__TGU_AUTOFILL(\(BridgeJS.jsString(u)), \(BridgeJS.jsString(p)))") { ok, _ in
+                Logger.shared.i("portal autofill ok=\(String(describing: ok))")
+            }
+        }
         scheduleGrab()
     }
 
-    /// 每个页面都试一次自动填表：只有真的找到登录框并点下去才置 autofilled
-    private func tryAutofillIfNeeded() {
-        guard !autofilled, creds != nil, creds.has(.portal) else { return }
-        let u = creds.user(realm: .portal)
-        let p = creds.pass(realm: .portal)
-        web.evaluateJavaScript("(function(){return !!(window.__TGU_AUTOFILL && window.__TGU_AUTOFILL(\(BridgeJS.jsString(u)), \(BridgeJS.jsString(p))));})()") { ok, _ in
-            let done = (ok as? Bool) ?? ((ok as? NSNumber)?.boolValue ?? false)
-            if done { self.autofilled = true }
-            Logger.shared.i("portal autofill active=\(done)")
+    private func captureDormBase(_ url: String) {
+        guard mode == "dorm", url.contains("/http/webvpn") else { return }
+        if let r = url.range(of: "/http/webvpn") {
+            let tail = url[r.upperBound...]
+            if let slash = tail.firstIndex(of: "/") {
+                dormBase = String(url[..<slash]) + "/"
+                Logger.shared.i("dorm base \(dormBase)")
+            }
+        }
+    }
+
+    private func jumpDorm() {
+        dormJumped = true
+        let u = dormBase + "xsfw/sys/sswsapp/*default/index.do#/dorm_health_student"
+        if let url = URL(string: u) {
+            Logger.shared.i("dorm jump \(u)")
+            web.load(URLRequest(url: url))
         }
     }
 
@@ -128,6 +155,15 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
             Logger.shared.w("portal missing extract.js")
             finish(with: "{\"courses\":[],\"dorm\":[]}")
             return
+        }
+        if mode == "dorm" && !dormJumped {
+            let js = "(function(){try{var p=performance.getEntriesByType('resource')||[];for(var i=0;i<p.length;i++){var n=p[i].name||'';if(n.indexOf('/http/webvpn')>=0)return n;}var ls=document.querySelectorAll('a,button');for(var j=0;j<ls.length;j++){var tx=(ls[j].innerText||'').trim();if(/宿舍卫生|卫生检查|宿舍服务/.test(tx)&&tx.length<20){ls[j].click();return 'clicked';}}return '';}catch(e){return '';}})()"
+            web.evaluateJavaScript(js) { res, _ in
+                if let t = res as? String, !t.isEmpty {
+                    if t.contains("/http/webvpn") { self.captureDormBase(t) }
+                    if !self.dormBase.isEmpty && !self.dormJumped { self.jumpDorm(); return }
+                }
+            }
         }
         web.evaluateJavaScript(extractJS) { result, error in
             if let err = error {

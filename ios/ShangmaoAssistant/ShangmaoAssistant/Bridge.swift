@@ -96,7 +96,7 @@ enum BridgeJS {
         apiStudy: function () { },
         apiStudyAll: function () { },
         refreshCourses: function () { post('openJw', ['admin', '']); },
-        updateWidget: function () { },
+        updateWidget: function (json) { post('updateWidget', [json || '{}']); },
         openPickup: function (k) { post('openPickup', [k || '']); },
         pgSendCode: function (phone) { post('pgSendCode', [phone || '']); },
         pgLogin: function (phone, code) { post('pgLogin', [phone || '', code || '']); },
