@@ -19,6 +19,13 @@ object ScheduleParser {
         return out
     }
 
+    fun importCourses(store: CourseStore, json: String): Boolean {
+        val list = parseCourses(json)
+        if (list.isEmpty()) return false
+        store.save(list)
+        return true
+    }
+
     fun dormCount(json: String): Int {
         return try {
             JSONObject(json).optJSONArray("dorm")?.length() ?: 0

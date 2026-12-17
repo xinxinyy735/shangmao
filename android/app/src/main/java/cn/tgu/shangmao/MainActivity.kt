@@ -101,7 +101,8 @@ fun App() {
                             store.saveWeek(w)
                         },
                         onSync = { launcher.launch(Intent(ctx, LoginActivity::class.java)) },
-                        onClear = { courses = emptyList() }
+                        onClear = { courses = emptyList() },
+                        onImported = { courses = store.load() }
                     )
                 }
             }

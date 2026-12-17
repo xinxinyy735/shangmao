@@ -89,6 +89,14 @@ final class AppModel: ObservableObject {
         save()
     }
 
+    func importJSON(_ text: String) -> Bool {
+        let list = Course.parse(json: text)
+        if list.isEmpty { return false }
+        courses = list
+        save()
+        return true
+    }
+
     func clearCourses() {
         courses = []
         save()

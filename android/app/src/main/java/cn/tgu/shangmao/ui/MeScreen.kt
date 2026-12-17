@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import cn.tgu.shangmao.data.CourseStore
 
 @Composable
-fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit, onClear: () -> Unit) {
+fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit, onClear: () -> Unit, onImported: () -> Unit) {
     val store = remember { CourseStore(ctx) }
     var user by remember { mutableStateOf(store.user()) }
     var pass by remember { mutableStateOf(store.pass()) }
@@ -86,12 +86,24 @@ fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit,
             store.clear()
             onClear()
         }) { Text("清空课表") }
+        TextButton(onClick = {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val text = cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() ?: ""
+            val ok = cn.tgu.shangmao.data.ScheduleParser.importCourses(store, text)
+            tip = if (ok) "已导入课表" else "剪贴板里没有可用的课表 JSON"
+            if (ok) onImported()
+        }) { Text("导入课表（从剪贴板）") }
+        TextButton(onClick = {
+            val i = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            ctx.startActivity(i)
+        }) { Text("提醒设置（系统通知）") }
 
         Spacer(Modifier.height(20.dp))
         Text("关于", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("学期：2026-2027 学年 第 1 学期", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Text("开学：2026-09-07 · 共 18 周", fontSize = 13.sp)
-        Text("版本 2.5.0", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("版本 2.6.0", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         TextButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
         }) { Text("开源地址：github.com/xinxinyy735/shangmao") }

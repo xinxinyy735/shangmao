@@ -37,6 +37,15 @@ struct MeView: View {
                         UIPasteboard.general.string = model.exportJSON()
                         tip = "已复制到剪贴板"
                     }
+                    Button("导入课表（从剪贴板）") {
+                        let text = UIPasteboard.general.string ?? ""
+                        tip = model.importJSON(text) ? "已导入课表" : "剪贴板里没有可用的课表 JSON"
+                    }
+                    Button("提醒设置（系统通知）") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    }
                     if !tip.isEmpty {
                         Text(tip).font(.caption).foregroundStyle(.secondary)
                     }
