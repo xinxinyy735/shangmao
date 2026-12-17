@@ -8,7 +8,9 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.view.WindowManager;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -70,6 +72,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         INSTANCE = this;
         super.onCreate(savedInstanceState);
+        installImmersiveBars();
 
         WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
@@ -1380,4 +1383,39 @@ public class MainActivity extends Activity {
         }
         super.onDestroy();
     }
+
+    /** 小白条沉浸：状态栏 / 导航栏跟 H5 背景同色，去掉白边和 3 键半透明遮罩 */
+    private void installImmersiveBars() {
+        try {
+            boolean night = (getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            int bg = android.graphics.Color.parseColor(night ? "#0F0F12" : "#F4F4F7");
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            getWindow().setStatusBarColor(bg);
+            getWindow().setNavigationBarColor(bg);
+            if (Build.VERSION.SDK_INT >= 29) {
+                getWindow().setNavigationBarContrastEnforced(false);
+                getWindow().setStatusBarContrastEnforced(false);
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(lp);
+            }
+            // 浅色背景用深色图标，暗色背景用浅色图标
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (Build.VERSION.SDK_INT >= 23) {
+                if (night) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (night) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                else flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            decor.setSystemUiVisibility(flags);
+        } catch (Throwable t) { }
+    }
+
 }

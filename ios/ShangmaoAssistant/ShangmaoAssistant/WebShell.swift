@@ -50,6 +50,16 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         web.navigationDelegate = self
         web.uiDelegate = self
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        // 小白条沉浸：网页铺满整屏，底色与 H5 背景一致（浅色 #F4F4F7 / 深色 #0F0F12）
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = .clear
+        web.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
+        view.backgroundColor = UIColor { trait in
+            trait.userInterfaceStyle == .dark
+                ? UIColor(red: 0x0F / 255, green: 0x0F / 255, blue: 0x12 / 255, alpha: 1)
+                : UIColor(red: 0xF4 / 255, green: 0xF4 / 255, blue: 0xF7 / 255, alpha: 1)
+        }
         web.pageZoom = 1.0
         web.scrollView.minimumZoomScale = 1.0
         web.scrollView.maximumZoomScale = 1.0
