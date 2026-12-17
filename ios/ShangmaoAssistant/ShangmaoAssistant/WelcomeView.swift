@@ -8,12 +8,12 @@ struct WelcomeGateView: View {
         ZStack {
             Color(red: 0xF4 / 255, green: 0xF4 / 255, blue: 0xF7 / 255).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 12) {
-                Text("👋").font(.system(size: 44))
+                Text("👋").font(.system(size: 60))
                 Text("欢迎使用商贸助手")
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.system(size: 32, weight: .heavy))
                     .foregroundColor(Color(red: 0x17 / 255, green: 0x17 / 255, blue: 0x1B / 255))
                 Text("先给自己起个名字，首页会用它跟你打招呼")
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
                     .foregroundColor(Color(red: 0x8A / 255, green: 0x8A / 255, blue: 0x93 / 255))
                 TextField("欢迎同学，写下你的名字", text: $name)
                     .textFieldStyle(.roundedBorder)
@@ -22,10 +22,10 @@ struct WelcomeGateView: View {
                     onDone(name.trimmingCharacters(in: .whitespacesAndNewlines))
                 } label: {
                     Text("开始使用")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 14)
                         .background(Color(red: 0x2F / 255, green: 0x6B / 255, blue: 0xDD / 255))
                         .cornerRadius(14)
                 }
@@ -33,7 +33,7 @@ struct WelcomeGateView: View {
                 .padding(.top, 6)
                 Spacer()
             }
-            .padding(24)
+            .padding(28)
         }
     }
 }

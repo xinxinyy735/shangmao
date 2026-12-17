@@ -12,10 +12,10 @@ struct PortalCredsView: View {
             Color(red: 0xF4 / 255, green: 0xF4 / 255, blue: 0xF7 / 255).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 12) {
                 Text("教务账号")
-                    .font(.system(size: 26, weight: .heavy))
+                    .font(.system(size: 30, weight: .heavy))
                     .foregroundColor(Color(red: 0x17 / 255, green: 0x17 / 255, blue: 0x1B / 255))
                 Text("填一次就好，课表和教务成绩同步时自动登录")
-                    .font(.system(size: 14))
+                    .font(.system(size: 15.5))
                     .foregroundColor(Color(red: 0x8A / 255, green: 0x8A / 255, blue: 0x93 / 255))
                 TextField("学号 / 工号", text: $user)
                     .textInputAutocapitalization(.never)
@@ -35,7 +35,7 @@ struct PortalCredsView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 14)
                         .background(Color(red: 0x2F / 255, green: 0x6B / 255, blue: 0xDD / 255))
                         .cornerRadius(14)
                 }
@@ -47,7 +47,7 @@ struct PortalCredsView: View {
                     .padding(.top, 4)
                 Spacer()
             }
-            .padding(24)
+            .padding(28)
         }
         .onAppear {
             user = model.creds.user(realm: .portal)

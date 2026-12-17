@@ -1263,18 +1263,20 @@ function refreshCxProgress() {
       window.__cxTried = true;
       setTimeout(function () { try { loadCxCourses(false); } catch (e) { } }, 120);
     }
-    var homework = (state.homework || []).slice().sort(function (a, b) {
-      return window_parseDue(a.due) - window_parseDue(b.due);
-    }).slice(0, 5);
-
-    // 没有本地作业记录时，用学习通通知里的作业/考试顶上
-    if (!homework.length && (state.cx && (state.cx.notices || []).length)) {
+    // 学习页只接学习通：优先用学习通通知里的作业/考试，没有才回落到本地记录
+    var homework = [];
+    if (state.cx && (state.cx.notices || []).length) {
       homework = state.cx.notices.filter(function (n) {
         return /作业|考试|任务|测试/.test(n.title || '');
       }).slice(0, 5).map(function (n) {
         return { type: /考试/.test(n.title) ? '考试' : '作业', title: n.title, course: n.sender,
           due: '', status: (n.time || '').slice(0, 10) };
       });
+    }
+    if (!homework.length) {
+      homework = (state.homework || []).slice().sort(function (a, b) {
+        return window_parseDue(a.due) - window_parseDue(b.due);
+      }).slice(0, 5);
     }
 
     var hwRows = homework.length ? homework.map(function (h) {
