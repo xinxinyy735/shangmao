@@ -25,12 +25,12 @@
 ## 下载安装（任何人都可以下）
 
 - **全部版本**：https://github.com/xinxinyy735/shangmao/releases
-- **最新版 v2.0.1**：[Android APK](https://github.com/xinxinyy735/shangmao/releases/download/v2.0.1/Tgu-Shangmao-2.0.1-debug.apk) · [iOS IPA](https://github.com/xinxinyy735/shangmao/releases/download/v2.0.1/ShangmaoAssistant-unsigned-2.0.1.ipa)
+- **最新版 v2.1.0**：[Android APK](https://github.com/xinxinyy735/shangmao/releases/download/v2.1.0/Tgu-Shangmao-2.1.0-debug.apk) · [iOS IPA](https://github.com/xinxinyy735/shangmao/releases/download/v2.1.0/ShangmaoAssistant-unsigned-2.1.0.ipa)
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| Android | `Tgu-Shangmao-2.0.1-debug.apk` | 直接安装（Android 6.0+） |
-| iOS | `ShangmaoAssistant-unsigned-2.0.1.ipa` | 未签名，Sideloadly / AltStore 用 Apple ID 自签名安装 |
+| Android | `Tgu-Shangmao-2.1.0-debug.apk` | 直接安装（Android 6.0+） |
+| iOS | `ShangmaoAssistant-unsigned-2.1.0.ipa` | 未签名，Sideloadly / AltStore 用 Apple ID 自签名安装 |
 
 ## 使用步骤
 
