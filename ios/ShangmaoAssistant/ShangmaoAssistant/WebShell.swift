@@ -79,6 +79,29 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         present(vc, animated: true)
     }
 
+    private func openPickup(_ kind: String) {
+        let schemes: [String: String] = [
+            "taobao": "taobao://m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
+            "pinduoduo": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
+            "cainiao": "cainiao://",
+            "jd": "openapp.jdmobile://virtual?params=%7B%22category%22%3A%22jump%22%2C%22des%22%3A%22m%22%7D"
+        ]
+        let web: [String: String] = [
+            "taobao": "https://pages-fast.m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
+            "pinduoduo": "https://m.pinduoduo.net/mdkd/package?entry_source=18&amp;extra_params=from_wx_jump%3D1&amp;p_channel=0",
+            "cainiao": "https://market.m.taobao.com/app/cn-yz/multi-activity/authCode.html?bizEntry=ALIPAY_GUOGUO",
+            "jd": "https://order.jd.com/center/list.action"
+        ]
+        let fallback = URL(string: web[kind] ?? web["taobao"]!)
+        if let s = schemes[kind], let u = URL(string: s) {
+            UIApplication.shared.open(u, options: [:]) { ok in
+                if !ok, let fb = fallback { UIApplication.shared.open(fb) }
+            }
+        } else if let fb = fallback {
+            UIApplication.shared.open(fb)
+        }
+    }
+
     // MARK: - 注入缓存
 
     private func injectCache() {
@@ -129,13 +152,7 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             openWeb(url, title: "学习通")
         case "openPickup":
             let kind = (args.first as? String) ?? ""
-            let schemes = ["cainiao": "cainiao://", "taobao": "taobao://", "pdd": "pinduoduo://",
-                           "pinduoduo": "pinduoduo://"]
-            if let s = schemes[kind], let u = URL(string: s), UIApplication.shared.canOpenURL(u) {
-                UIApplication.shared.open(u)
-            } else if let u = URL(string: "https://m.cainiao.com") {
-                UIApplication.shared.open(u)
-            }
+            openPickup(kind)
         case "scheduleAlarms", "updateWidget":
             break
         case "openBackground":

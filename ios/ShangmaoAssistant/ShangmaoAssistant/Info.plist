@@ -54,5 +54,15 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>taobao</string>
+		<string>tbopen</string>
+		<string>pinduoduo</string>
+		<string>pdd</string>
+		<string>cainiao</string>
+		<string>openapp.jdmobile</string>
+		<string>tmall</string>
+	</array>
 </dict>
 </plist>

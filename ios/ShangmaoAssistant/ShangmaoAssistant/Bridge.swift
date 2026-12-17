@@ -46,7 +46,7 @@ enum BridgeJS {
         m.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
         var s = document.createElement('style');
         s.id = 'tgu-viewport-fix';
-        s.textContent = 'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}';
+        s.textContent = 'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}[data-act="cx-auto"],[data-act="cx-auto-all"]{display:none!important;}';
         (document.head || document.documentElement).appendChild(s);
       } catch (e) {}
     })();
@@ -79,15 +79,8 @@ enum BridgeJS {
         storageInfo: function () { return cache().storageInfo || '1|Documents'; },
         isBackgroundAllowed: function () { return !!cache().bgAllowed; },
         logoData: function () { return cache().logo || ''; },
-        // ---- 以下为 H5 新版功能在 iOS 的占位：点击不报错，提示暂不支持 ----
-        cxRun: function () { post('notify', ['iOS 版', '刷课暂未接入']); },
-        cxRunAll: function () { post('notify', ['iOS 版', '刷课暂未接入']); },
-        cxProbeAll: function () { },
-        cxRunState: function () { return '{}'; },
-        cxProgress: function () { return '{}'; },
-        cxStatus: function () { return '{}'; },
+        // iOS 端不提供刷课（cxRun / cxRunAll / cxProbeAll / cxRunState / cxProgress / cxSchedule 均不暴露）
         cxNotices: function () { return '[]'; },
-        cxSchedule: function () { post('notify', ['iOS 版', '定时刷课暂未接入']); },
         cxCourses: function () { return '[]'; },
         cxLogin: function () { post('openCxStudy', []); },
         openCxLogin: function () { post('openCxStudy', []); },
