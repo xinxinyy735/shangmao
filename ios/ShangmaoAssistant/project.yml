@@ -15,6 +15,9 @@ targets:
       - path: ShangmaoAssistant
         excludes:
           - "Info.plist"
+    dependencies:
+      - target: ShangmaoWidget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cn.tgu.shangmao
@@ -22,6 +25,24 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
-        MARKETING_VERSION: "1.83.9"
-        CURRENT_PROJECT_VERSION: "188"
+        MARKETING_VERSION: "1.84.0"
+        CURRENT_PROJECT_VERSION: "189"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  ShangmaoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+        excludes:
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cn.tgu.shangmao.widget
+        INFOPLIST_FILE: Widget/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        MARKETING_VERSION: "1.84.0"
+        CURRENT_PROJECT_VERSION: "189"
+        SKIP_INSTALL: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
