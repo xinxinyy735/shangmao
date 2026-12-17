@@ -30,14 +30,24 @@ struct SMProvider: TimelineProvider {
 
 struct SMWidgetView: View {
     var entry: SMEntry
-    var body: some View {
+
+    private var inner: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("商贸助手").font(.headline).foregroundColor(.blue)
             Text("第 \(entry.week) 周 · \(entry.weekday)").font(.subheadline)
             Text("打开 App 查看今日课表").font(.caption).foregroundColor(.secondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding()
-        .containerBackground(for: .widget) { Color(.systemBackground) }
+    }
+
+    @ViewBuilder
+    var body: some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            inner.containerBackground(for: .widget) { Color(UIColor.systemBackground) }
+        } else {
+            inner.background(Color(UIColor.systemBackground))
+        }
     }
 }
 
