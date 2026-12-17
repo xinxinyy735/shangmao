@@ -152,6 +152,35 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         return "data:image/png;base64," + data.base64EncodedString()
     }
 
+    // MARK: - 同步桥（JS prompt → 原生返回 JSON）
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        guard prompt.hasPrefix("TGU:") else { completionHandler(nil); return }
+        let fn = String(prompt.dropFirst(4))
+        let arg = defaultText ?? ""
+        DispatchQueue.global(qos: .userInitiated).async {
+            var out = ""
+            switch fn {
+            case "cxLogin":
+                let arr = (try? JSONSerialization.jsonObject(with: Data(arg.utf8))) as? [Any]
+                let u = (arr?.first as? String) ?? ""
+                let pw = (arr?.count ?? 0) > 1 ? ((arr?[1] as? String) ?? "") : ""
+                out = Cx.shared.login(u, pw)
+            case "cxCourses":
+                out = Cx.shared.courses()
+            case "cxNotices":
+                out = Cx.shared.notices(Int(arg) ?? 2)
+            case "cxSchedule":
+                out = Cx.shared.schedule(Int(arg) ?? 0)
+            default:
+                out = ""
+            }
+            DispatchQueue.main.async { completionHandler(out) }
+        }
+    }
+
     // MARK: - H5 消息
 
     func userContentController(_ userContentController: WKUserContentController,

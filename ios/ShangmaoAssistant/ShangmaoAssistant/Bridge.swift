@@ -63,6 +63,9 @@ enum BridgeJS {
         } catch (e) {}
       }
       function cache() { return window.__TGU_CACHE || {}; }
+      function sync(name, arg) {
+        try { return window.prompt('TGU:' + name, arg == null ? '' : String(arg)) || ''; } catch (e) { return ''; }
+      }
       window.TguNative = {
         openJw: function (mode, payload) { post('openJw', [mode || 'admin', payload || '']); },
         notify: function (title, body) { post('notify', [title || '', body || '']); },
@@ -80,10 +83,11 @@ enum BridgeJS {
         storageInfo: function () { return cache().storageInfo || '1|Documents'; },
         isBackgroundAllowed: function () { return !!cache().bgAllowed; },
         logoData: function () { return cache().logo || ''; },
-        // iOS 端不提供刷课（cxRun / cxRunAll / cxProbeAll / cxRunState / cxProgress / cxSchedule 均不暴露）
-        cxNotices: function () { return '[]'; },
-        cxCourses: function () { return '[]'; },
-        cxLogin: function () { post('openCxStudy', []); },
+        // 学习通：同步桥（prompt → 原生同步返回 JSON）
+        cxLogin: function (u, pw) { return sync('cxLogin', JSON.stringify([u || '', pw || ''])); },
+        cxCourses: function () { return sync('cxCourses', ''); },
+        cxNotices: function (n) { return sync('cxNotices', String(n || 2)); },
+        cxSchedule: function (w) { return sync('cxSchedule', String(w || 0)); },
         openCxLogin: function () { post('openCxStudy', []); },
         openCxStudy: function () { post('openCxStudy', []); },
         openCxSmsLogin: function () { post('openCxStudy', []); },
