@@ -695,7 +695,7 @@
     }).join('');
 
     return '<div class="page-title">宿舍</div>' +
-      '<div class="page-sub">宿舍卫生 · 宿舍报修</div>' +
+      '<div class="page-sub">宿舍卫生</div>' +
       '<div class="card" style="margin-top:14px"><div class="card-hd"><span class="ic">🧹</span>宿舍卫生</div>' +
       '<p class="card-desc">' + (list.length
         ? ('最新一条：' + esc(list[0].room) + ' · ' + (list[0].score == null ? '—' : list[0].score + ' 分') + (list[0].date ? ' · ' + esc(list[0].date) : ''))
@@ -704,10 +704,7 @@
         '<button class="btn primary" data-act="jw" data-mode="dorm">获取最新数据</button>' +
         (list.length ? '<button class="btn ghost" data-act="dorm">看明细</button>' : '') +
       '</div></div>' +
-      '<div class="card"><div class="card-hd"><span class="ic">🔧</span>宿舍报修</div>' +
-      '<div style="margin-top:14px;display:flex;gap:9px">' +
-        '<button class="btn primary" data-act="jw" data-mode="repair">打开宿舍报修</button>' +
-      '</div></div>' +
+      
       (list.length ? '<div class="sec-title">卫生记录</div><div class="rows">' + rows + '</div>' : '');
   }
 
@@ -936,10 +933,7 @@
         '<button class="btn primary" data-act="jw" data-mode="dorm">获取最新数据</button>' +
         (list.length ? '<button class="btn ghost" data-act="dorm">看明细</button>' : '') +
       '</div></div>' +
-      '<div class="card" style="margin-top:14px"><div class="card-hd"><span class="ic">🔧</span>宿舍报修</div>' +
-      '<div style="margin-top:14px;display:flex;gap:9px">' +
-        '<button class="btn primary" data-act="jw" data-mode="repair">打开宿舍报修</button>' +
-      '</div></div>' +
+      
       (list.length ? '<div class="sec-title">卫生记录</div><div class="rows">' + rows + '</div>' + more : '');
   }
   /** 拉学习通课程列表（原生走 API，不需要链接） */

@@ -212,7 +212,11 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             UIPasteboard.general.string = (args.first as? String) ?? ""
         case "openExternal", "openUrl":
             if let s = args.first as? String, let url = URL(string: s) {
-                UIApplication.shared.open(url)
+                if url.scheme == "http" || url.scheme == "https" {
+                    openWeb(url.absoluteString, title: "页面")
+                } else {
+                    UIApplication.shared.open(url)
+                }
             }
         case "openCxStudy":
             let url = (args.first as? String) ?? "https://i.chaoxing.com"
