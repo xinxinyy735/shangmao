@@ -15,7 +15,7 @@ enum BridgeJS {
 
     /// 返回值的缓存，页面加载完成后由 Swift 侧填好
     static func cacheJS(credUser: String, storageInfo: String, backgroundAllowed: Bool,
-                        logoData: String, version: String, nickname: String) -> String {
+                        logoData: String, version: String, nickname: String, pgLogged: Bool = false) -> String {
         let logo = logoData.isEmpty ? "null" : jsString(logoData)
         return """
         (function(){
@@ -25,7 +25,8 @@ enum BridgeJS {
             bgAllowed: \(backgroundAllowed ? "true" : "false"),
             logo: \(logo),
             version: \(jsString(version)),
-            nick: \(jsString(nickname))
+            nick: \(jsString(nickname)),
+            pg: \(pgLogged ? "true" : "false")
           };
           if (window.TGU_SETVER) window.TGU_SETVER(window.__TGU_CACHE.version);
           if (window.TGU_SETNAME && window.__TGU_CACHE.nick) window.TGU_SETNAME(window.__TGU_CACHE.nick);
@@ -93,16 +94,16 @@ enum BridgeJS {
         refreshCourses: function () { post('openJw', ['admin', '']); },
         updateWidget: function () { },
         openPickup: function (k) { post('openPickup', [k || '']); },
-        pgScan: function () { post('notify', ['iOS 版', '洗衣扫码暂未接入']); },
-        pgQuery: function () { },
-        pgSendCode: function () { },
-        pgLogin: function () { },
-        pgLogged: function () { return false; },
-        pgBuy: function () { },
-        pgPay: function () { },
-        pgPayStatus: function () { },
-        pgWatch: function () { },
-        pgOpen: function () { }
+        pgSendCode: function (phone) { post('pgSendCode', [phone || '']); },
+        pgLogin: function (phone, code) { post('pgLogin', [phone || '', code || '']); },
+        pgLogged: function () { return !!cache().pg; },
+        pgScan: function () { post('pgScan', []); },
+        pgQuery: function (code) { post('pgQuery', [code || '']); },
+        pgBuy: function (g, s, o) { post('pgBuy', [g || '', s || '', o || '']); },
+        pgPay: function (orderNo, pt) { post('pgPay', [orderNo || '', String(pt || 2)]); },
+        pgPayStatus: function (orderNo, pt) { post('pgPayStatus', [orderNo || '', String(pt || 13)]); },
+        pgWatch: function (gid, name) { post('pgWatch', [gid || '', name || '洗衣机']); },
+        pgOpen: function (url) { post('pgOpen', [url || '']); }
       };
     })();
     """

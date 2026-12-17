@@ -102,6 +102,33 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         }
     }
 
+    private func jsCall(_ fn: String, _ json: String) {
+        let js = "window.\(fn)(\(BridgeJS.jsString(json)))"
+        DispatchQueue.main.async { self.web?.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    private var watchTimer: Timer?
+    private func startWatch(goodsId: String, name: String) {
+        watchTimer?.invalidate()
+        var wasRunning = false
+        watchTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            DispatchQueue.global().async {
+                let d = PgWash.shared.detailOnly(goodsId)
+                let st = (d["status"] as? String) ?? ""
+                let remain = (d["remain"] as? Int) ?? 0
+                DispatchQueue.main.async {
+                    if st == "running" || remain > 0 { wasRunning = true; return }
+                    if wasRunning {
+                        t.invalidate()
+                        self.jsCall("__pgWashDone", name)
+                        self.model.notifier.notify(title: "衣服洗好了", body: "「\(name)」洗好了，记得去取")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: - 注入缓存
 
     private func injectCache() {
@@ -112,7 +139,8 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             backgroundAllowed: true,      // iOS 没这个概念，直接给 true
             logoData: logo,
             version: model.appVersion,
-            nickname: UserDefaults.standard.string(forKey: "nick_name") ?? ""
+            nickname: UserDefaults.standard.string(forKey: "nick_name") ?? "",
+            pgLogged: PgWash.shared.hasToken
         )
         web.evaluateJavaScript(js, completionHandler: nil)
     }
@@ -155,6 +183,61 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             openPickup(kind)
         case "scheduleAlarms", "updateWidget":
             break
+        case "pgSendCode":
+            let phone = (args.first as? String) ?? ""
+            DispatchQueue.global().async {
+                let j = PgWash.shared.sendCode(phone)
+                self.jsCall("__pgSend", j)
+            }
+        case "pgLogin":
+            let phone = (args.first as? String) ?? ""
+            let code = args.count > 1 ? (args[1] as? String) ?? "" : ""
+            DispatchQueue.global().async {
+                let j = PgWash.shared.login(phone, code)
+                self.jsCall("__pgLogin", j)
+                DispatchQueue.main.async { self.injectCache() }
+            }
+        case "pgQuery":
+            let raw = (args.first as? String) ?? ""
+            DispatchQueue.global().async {
+                let j = PgWash.shared.query(raw)
+                self.jsCall("__pgDone", j)
+            }
+        case "pgBuy":
+            let g = (args.first as? String) ?? ""
+            let sku = args.count > 1 ? (args[1] as? String) ?? "" : ""
+            let org = args.count > 2 ? (args[2] as? String) ?? "" : ""
+            DispatchQueue.global().async {
+                let j = PgWash.shared.createTrade(goodsId: g, skuId: sku, orgId: org)
+                self.jsCall("__pgBuy", j)
+            }
+        case "pgPay":
+            let orderNo = (args.first as? String) ?? ""
+            let pt = args.count > 1 ? (Int((args[1] as? String) ?? "2") ?? 2) : 2
+            DispatchQueue.global().async {
+                let j = pt == 2 ? PgWash.shared.walletPay(orderNo: orderNo)
+                    : PgWash.shared.prePay(orderNo: orderNo, payType: pt)
+                self.jsCall("__pgPay", j)
+            }
+        case "pgPayStatus":
+            let orderNo = (args.first as? String) ?? ""
+            let pt = args.count > 1 ? (Int((args[1] as? String) ?? "13") ?? 13) : 13
+            DispatchQueue.global().async {
+                let j = PgWash.shared.payStatus(orderNo: orderNo, payType: pt)
+                self.jsCall("__pgPaid", j)
+            }
+        case "pgOpen":
+            if let s = args.first as? String, let u = URL(string: s) { UIApplication.shared.open(u) }
+        case "pgScan":
+            let vc = QRScannerController()
+            vc.onCode = { [weak self] text in
+                self?.jsCall("__pgScanResult", text)
+            }
+            present(vc, animated: true)
+        case "pgWatch":
+            let gid = (args.first as? String) ?? ""
+            let nm = args.count > 1 ? (args[1] as? String) ?? "洗衣机" : "洗衣机"
+            startWatch(goodsId: gid, name: nm)
         case "openBackground":
             toast("iOS 不需要后台常驻权限")
         case "requestStorage":

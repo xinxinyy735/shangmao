@@ -64,5 +64,7 @@
 		<string>openapp.jdmobile</string>
 		<string>tmall</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>扫描洗衣机二维码需要用到相机</string>
 </dict>
 </plist>
