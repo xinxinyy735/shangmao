@@ -38,13 +38,22 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         let ucc = WKUserContentController()
         ucc.add(self, name: "tgu")
         ucc.addUserScript(WKUserScript(source: BridgeJS.shim, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        // 移动视口 + 禁止文字自动放大（修复 iOS 页面被放大/横向裁切）
+        ucc.addUserScript(WKUserScript(source: BridgeJS.viewportJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
+        if #available(iOS 14.0, *) {
+            cfg.defaultWebpagePreferences.preferredContentMode = .mobile
+        }
 
         web = WKWebView(frame: view.bounds, configuration: cfg)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
         web.uiDelegate = self
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.pageZoom = 1.0
+        web.scrollView.minimumZoomScale = 1.0
+        web.scrollView.maximumZoomScale = 1.0
+        web.scrollView.bouncesZoom = false
         view.addSubview(web)
 
         loadLocal()
@@ -61,6 +70,13 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         }
         // 允许读取同目录资源（logo 等）
         web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+    }
+
+    private func openWeb(_ urlString: String, title: String) {
+        guard let url = URL(string: urlString) else { return }
+        let vc = WebPanelController(url: url, title: title)
+        vc.modalPresentationStyle = .pageSheet
+        present(vc, animated: true)
     }
 
     // MARK: - 注入缓存
@@ -108,6 +124,20 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             if let s = args.first as? String, let url = URL(string: s) {
                 UIApplication.shared.open(url)
             }
+        case "openCxStudy":
+            let url = (args.first as? String) ?? "https://i.chaoxing.com"
+            openWeb(url, title: "学习通")
+        case "openPickup":
+            let kind = (args.first as? String) ?? ""
+            let schemes = ["cainiao": "cainiao://", "taobao": "taobao://", "pdd": "pinduoduo://",
+                           "pinduoduo": "pinduoduo://"]
+            if let s = schemes[kind], let u = URL(string: s), UIApplication.shared.canOpenURL(u) {
+                UIApplication.shared.open(u)
+            } else if let u = URL(string: "https://m.cainiao.com") {
+                UIApplication.shared.open(u)
+            }
+        case "scheduleAlarms", "updateWidget":
+            break
         case "openBackground":
             toast("iOS 不需要后台常驻权限")
         case "requestStorage":
@@ -132,44 +162,14 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     // MARK: - 门户
 
     private func openPortal(mode: String, prefill: String) {
-        if model.creds.has(.portal) {
-            presentPortal(mode: mode, prefill: prefill)
-            return
-        }
-        // 第一次同步：收一次学工号 + 密码，存 Keychain（与安卓 LoginActivity 对齐）
-        let alert = UIAlertController(title: "登录教务", message: "首次同步需要填写学工号和密码，只保存在本机。", preferredStyle: .alert)
-        alert.addTextField { tf in
-            tf.placeholder = "学号 / 工号"
-            tf.autocapitalizationType = .none
-            tf.autocorrectionType = .no
-        }
-        alert.addTextField { tf in
-            tf.placeholder = "密码"
-            tf.isSecureTextEntry = true
-        }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "登录", style: .default) { [weak self, weak alert] _ in
-            guard let self = self, let tfs = alert?.textFields, tfs.count >= 2 else { return }
-            let u = (tfs[0].text ?? "").trimmingCharacters(in: .whitespaces)
-            let p = tfs[1].text ?? ""
-            if u.isEmpty || p.isEmpty { return }
-            self.model.creds.save(realm: .portal, user: u, pass: p)
-            self.injectCache()
-            self.presentPortal(mode: mode, prefill: prefill)
-        })
-        present(alert, animated: true)
-    }
-
-    private func presentPortal(mode: String, prefill: String) {
         let vc = PortalViewController()
         vc.mode = mode
         vc.prefill = prefill
         vc.creds = model.creds
-        let syncMode = mode == "admin" ? "admin" : "student"
         vc.onResult = { [weak self] json in
             guard let self = self else { return }
             self.injectCache()
-            self.web.evaluateJavaScript("window.TguSync && window.TguSync(\(BridgeJS.jsString(json)), \(BridgeJS.jsString(syncMode)))",
+            self.web.evaluateJavaScript("window.TguSync && window.TguSync(\(BridgeJS.jsString(json)), 'admin')",
                                         completionHandler: nil)
         }
         let nav = UINavigationController(rootViewController: vc)
@@ -240,6 +240,9 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     // MARK: - 导航
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.pageZoom = 1.0
+        webView.scrollView.zoomScale = 1.0
+        webView.evaluateJavaScript(BridgeJS.viewportJS, completionHandler: nil)
         injectCache()
     }
 
@@ -288,5 +291,52 @@ extension UIImage {
         return renderer.image { _ in
             self.draw(in: CGRect(origin: .zero, size: size))
         }
+    }
+}
+
+
+final class WebPanelController: UIViewController, WKNavigationDelegate {
+    private let url: URL
+    private let titleText: String
+    private var web: WKWebView!
+
+    init(url: URL, title: String) {
+        self.url = url
+        self.titleText = title
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        let bar = UINavigationBar(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 44))
+        bar.autoresizingMask = [.flexibleWidth]
+        let item = UINavigationItem(title: titleText)
+        item.rightBarButtonItem = UIBarButtonItem(title: "完成", style: .done, target: self, action: #selector(close))
+        bar.items = [item]
+        view.addSubview(bar)
+
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        if #available(iOS 14.0, *) {
+            cfg.defaultWebpagePreferences.preferredContentMode = .mobile
+        }
+        let ucc = WKUserContentController()
+        ucc.addUserScript(WKUserScript(source: BridgeJS.viewportJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController = ucc
+        let w = WKWebView(frame: CGRect(x: 0, y: 44, width: view.bounds.width, height: view.bounds.height - 44), configuration: cfg)
+        w.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        w.navigationDelegate = self
+        view.addSubview(w)
+        web = w
+        w.load(URLRequest(url: url))
+    }
+
+    @objc private func close() { dismiss(animated: true) }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.pageZoom = 1.0
     }
 }

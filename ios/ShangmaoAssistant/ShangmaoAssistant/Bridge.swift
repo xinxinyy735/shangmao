@@ -33,6 +33,25 @@ enum BridgeJS {
         """
     }
 
+    /// 强制移动视口 + 关掉 iOS 文字自动放大
+    static let viewportJS = """
+    (function(){
+      try {
+        var m = document.querySelector('meta[name=viewport]');
+        if (!m) {
+          m = document.createElement('meta');
+          m.name = 'viewport';
+          (document.head || document.documentElement).appendChild(m);
+        }
+        m.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+        var s = document.createElement('style');
+        s.id = 'tgu-viewport-fix';
+        s.textContent = 'html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;}';
+        (document.head || document.documentElement).appendChild(s);
+      } catch (e) {}
+    })();
+    """
+
     /// TguNative 垫片（只注入一次）
     static let shim = """
     (function(){
