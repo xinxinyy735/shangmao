@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -33,9 +36,12 @@ val TguPurple = Color(0xFF7A1F78)
 
 val TguCardShape = RoundedCornerShape(20.dp)
 
+/** 玻璃液态效果：1 = 纯白实心，0.55 = 最通透（由设置滑杆写入） */
+var TguGlass by mutableStateOf(1f)
+
 fun Modifier.tguCard(): Modifier = this
     .shadow(elevation = 10.dp, shape = TguCardShape, clip = false)
-    .background(TguCard, TguCardShape)
+    .background(TguCard.copy(alpha = TguGlass), TguCardShape)
 
 /** 大标题 + 副标题（H5 .page-title / .page-sub） */
 @Composable

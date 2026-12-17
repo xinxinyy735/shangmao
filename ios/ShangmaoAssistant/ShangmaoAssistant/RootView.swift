@@ -3,8 +3,13 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     @State private var tab = 0
+    @AppStorage("welcomeDone") private var welcomeDone = false
 
     var body: some View {
+        if welcomeDone { main } else { WelcomeView() }
+    }
+
+    private var main: some View {
         ZStack(alignment: .bottom) {
             Color.tguBg.ignoresSafeArea()
             Group {

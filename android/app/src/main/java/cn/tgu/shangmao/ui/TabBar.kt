@@ -31,7 +31,7 @@ fun TguTabBar(tab: Int, onTab: (Int) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .shadow(10.dp, RoundedCornerShape(26.dp), clip = false)
-                .background(Color(0xFAFFFFFF), RoundedCornerShape(26.dp))
+                .background(Color(0xFFFFFFFF).copy(alpha = maxOf(0.72f, TguGlass)), RoundedCornerShape(26.dp))
                 .padding(vertical = 6.dp)
         ) {
             items.forEachIndexed { i, (ic, lb) ->

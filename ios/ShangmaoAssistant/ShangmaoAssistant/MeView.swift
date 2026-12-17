@@ -7,12 +7,19 @@ struct MeView: View {
     @State private var user = ""
     @State private var pass = ""
     @State private var tip = ""
+    @State private var showSettings = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                TguPageHeader(title: "我的", sub: "江苏商贸职业学院")
-                    .padding(.horizontal, 16)
+                HStack(alignment: .top) {
+                    TguPageHeader(title: "我的", sub: "江苏商贸职业学院")
+                    Spacer()
+                    Button("设置") { showSettings = true }
+                        .foregroundColor(.tguBlue)
+                        .padding(.top, 18)
+                }
+                .padding(.horizontal, 16)
 
                 TguCard {
                     VStack(alignment: .leading, spacing: 10) {
@@ -105,6 +112,9 @@ struct MeView: View {
         }
         .sheet(isPresented: $showLogin) {
             LoginScreen().environmentObject(model)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView().environmentObject(model)
         }
     }
 }

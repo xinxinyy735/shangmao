@@ -33,6 +33,7 @@ import cn.tgu.shangmao.ui.TguBg
 import cn.tgu.shangmao.ui.TguBlue
 import cn.tgu.shangmao.ui.TguCard
 import cn.tgu.shangmao.ui.TguPurple
+import cn.tgu.shangmao.ui.TguGlass
 import cn.tgu.shangmao.ui.WelcomeScreen
 
 class MainActivity : ComponentActivity() {
@@ -53,6 +54,7 @@ fun App() {
     val prefs = remember { ctx.getSharedPreferences("tgu_v2", 0) }
     var welcomeDone by remember { mutableStateOf(prefs.getBoolean("welcome_done", false)) }
     var nick by remember { mutableStateOf(prefs.getString("nick", "") ?: "") }
+    TguGlass = 0.55f + 0.45f * (prefs.getInt("glass", 50) / 100f)
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()

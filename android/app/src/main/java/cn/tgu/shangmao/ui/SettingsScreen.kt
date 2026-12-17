@@ -42,6 +42,9 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
     var moduleCourse by remember { mutableStateOf(prefs.getBoolean("mod_course", true)) }
     var moduleGpa by remember { mutableStateOf(prefs.getBoolean("mod_gpa", true)) }
     var moduleExam by remember { mutableStateOf(prefs.getBoolean("mod_exam", true)) }
+    var termLabel by remember { mutableStateOf(prefs.getString("term_label", "2026-2027 学年 第 1 学期") ?: "") }
+    var termStart by remember { mutableStateOf(prefs.getString("term_start", "2026-09-07") ?: "") }
+    var termWeeks by remember { mutableStateOf(prefs.getString("term_weeks", "18") ?: "") }
     var dialog by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
 
@@ -59,7 +62,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
 
         // 学期设置
         Column(Modifier.fillMaxWidth().tguCard().padding(14.dp)) {
-            TguRow(icon = "🗓", title = "学期设置", sub = "2026-2027 学年 第 1 学期 · 第 $week 周") {
+            TguRow(icon = "🗓", title = "学期设置", sub = "$termLabel · 第 $week 周") {
                 dialog = "term"
             }
             TguRow(icon = "✏️", title = "改名字", sub = if (nick.isNotEmpty()) "当前：$nick" else "还没设置") {
@@ -128,7 +131,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
 
         // 关于
         Column(Modifier.fillMaxWidth().tguCard().padding(14.dp)) {
-            TguRow(icon = "ℹ️", title = "关于商贸助手", sub = "v2.10.0") {
+            TguRow(icon = "ℹ️", title = "关于商贸助手", sub = "v2.11.0") {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
             }
             TguRow(icon = "🐞", title = "向开发者报告问题", sub = "去 GitHub 提 Issue") {
@@ -137,7 +140,7 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
         }
 
         Text(
-            "商贸助手 v2.10.0\n数据只存这台设备",
+            "商贸助手 v2.11.0\n数据只存这台设备",
             color = TguSub, fontSize = 11.5.sp,
             modifier = Modifier.padding(top = 16.dp, bottom = 24.dp).fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -162,10 +165,27 @@ fun SettingsScreen(ctx: Context, onBack: () -> Unit, onShowWelcome: () -> Unit, 
     } else if (dialog == "term") {
         AlertDialog(
             onDismissRequest = { dialog = "" },
-            confirmButton = { TextButton(onClick = { dialog = "" }) { Text("好") } },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit()
+                        .putString("term_label", termLabel.trim())
+                        .putString("term_start", termStart.trim())
+                        .putString("term_weeks", termWeeks.trim())
+                        .apply()
+                    dialog = ""
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = "" }) { Text("取消") } },
             title = { Text("学期设置") },
             text = {
-                Text("2026-2027 学年 第 1 学期\n开学：2026-09-07\n总周数：18 周 · 当前第 $week 周\n节次：13 节（冬季作息）")
+                Column {
+                    OutlinedTextField(termLabel, { termLabel = it }, singleLine = true, label = { Text("学期名") }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(termStart, { termStart = it }, singleLine = true, label = { Text("开学日期（yyyy-MM-dd）") }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(termWeeks, { termWeeks = it }, singleLine = true, label = { Text("总周数") }, modifier = Modifier.fillMaxWidth())
+                    Text("当前第 $week 周 · 13 节（冬季作息）", color = TguSub, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                }
             }
         )
     } else if (dialog == "stats") {
