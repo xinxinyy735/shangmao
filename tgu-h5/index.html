@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f12" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tgu 课表">
+<meta name="description" content="Tgu 课表 · 手机版：课表 / 日程 / 学习 / 通知，数据只存本机。">
+<title>商贸助手</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div class="app">
+  <main id="view"></main>
+  <nav class="tabbar" id="tabbar" aria-label="主导航"><span class="tab-ind" id="tabInd" aria-hidden="true"></span>
+    <button data-act="tab" data-tab="course" class="on">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3.4"/><path d="M3 9.6h18M8 2.8v3.4M16 2.8v3.4"/><path d="M7.6 13.4h.01M12 13.4h.01M16.4 13.4h.01M7.6 17h.01M12 17h.01"/></svg>
+      <span>课程</span>
+    </button>
+    <button data-act="tab" data-tab="agenda">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.3V12l3.1 2"/></svg>
+      <span>日程</span>
+    </button>
+    <button data-act="tab" data-tab="study">
+      <svg viewBox="0 0 24 24"><path d="M4 5.4h6.2c1 0 1.8.8 1.8 1.8V20a2.4 2.4 0 0 0-2.4-2.4H4z"/><path d="M20 5.4h-6.2c-1 0-1.8.8-1.8 1.8V20a2.4 2.4 0 0 1 2.4-2.4H20z"/></svg>
+      <span>学习</span>
+    </button>
+    <button data-act="tab" data-tab="life">
+      <svg viewBox="0 0 24 24"><path d="M3.6 10.6 12 4l8.4 6.6V20a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1z"/><path d="M9.4 21v-5.6h5.2V21"/></svg>
+      <span>生活</span>
+    </button>
+    <button data-act="tab" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.8 20.2c.6-3.6 3.6-5.7 7.2-5.7s6.6 2.1 7.2 5.7"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
+</div>
+<div class="sheet-root" id="sheetRoot" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/logic.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,118 +1,54 @@
+//
+//  App.swift
+//  商贸助手 · iOS
+//
+//  入口：SwiftUI + 一个全屏 WKWebView 壳，界面全部复用 tgu-h5 的 index.html。
+//  与安卓版是两套独立工程（本目录不引用 android/ 下任何文件）。
+//
 import SwiftUI
-import ShangmaoCore
 
 @main
-struct ShangmaoApp: App {
+struct ShangmaoAssistantApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(model)
+            WebShell(model: model)
+                .ignoresSafeArea(.container, edges: [])
+                .preferredColorScheme(nil)
+                .onAppear { model.bootstrap() }
         }
     }
 }
 
+/// 全局状态：本地存储、凭据、通知、报告
 final class AppModel: ObservableObject {
-    @Published var courses: [Course] = []
-    @Published var week: Int = 1
+    @Published var syncPayload: String = ""
 
     let creds = Creds()
-    private let coursesKey = "sm.courses.v2"
-    private let weekKey = "sm.week.v2"
+    let notifier = Notifier()
+    let reporter = Reporter()
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: coursesKey),
-           let list = try? JSONDecoder().decode([Course].self, from: data) {
-            courses = list
+    private(set) var nickname: String = UserDefaults.standard.string(forKey: "nick_name") ?? ""
+    private(set) var welcomeDone: Bool = UserDefaults.standard.bool(forKey: "welcome_done")
+
+    func bootstrap() {
+        notifier.requestAuthorization()
+        // 首次启动先补一个默认昵称，欢迎页逻辑在 H5 里（也可以后续加原生欢迎页）
+        if nickname.isEmpty {
+            nickname = "同学"
+            UserDefaults.standard.set(nickname, forKey: "nick_name")
         }
-        let w = UserDefaults.standard.integer(forKey: weekKey)
-        week = w > 0 ? w : AppModel.semesterWeek()
     }
 
-    static var calendar: Calendar {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
-        cal.firstWeekday = 2
-        return cal
+    func setNickname(_ n: String) {
+        nickname = n
+        UserDefaults.standard.set(n, forKey: "nick_name")
+        UserDefaults.standard.set(true, forKey: "welcome_done")
     }
 
-    /// 2026-09-07（周一）为第一周
-    static func semesterStart() -> Date {
-        var c = DateComponents()
-        c.year = 2026
-        c.month = 9
-        c.day = 7
-        return calendar.date(from: c) ?? Date()
-    }
-
-    static func semesterWeek() -> Int {
-        let cal = calendar
-        let days = cal.dateComponents([.day],
-                                      from: cal.startOfDay(for: semesterStart()),
-                                      to: cal.startOfDay(for: Date())).day ?? 0
-        return max(1, days / 7 + 1)
-    }
-
-    static func todayWeekday() -> Int {
-        let w = calendar.component(.weekday, from: Date())
-        return w == 1 ? 7 : w - 1
-    }
-
-    static func date(week: Int, day: Int) -> Date {
-        let cal = calendar
-        let base = cal.date(byAdding: .day, value: (week - 1) * 7 + (day - 1), to: semesterStart()) ?? Date()
-        return base
-    }
-
-    static func todayText() -> String {
-        let cal = calendar
-        let c = cal.dateComponents([.month, .day], from: Date())
-        return "\(c.month ?? 0)月\(c.day ?? 0)日"
-    }
-
-    func save() {
-        if let data = try? JSONEncoder().encode(courses) {
-            UserDefaults.standard.set(data, forKey: coursesKey)
-        }
-        UserDefaults.standard.set(week, forKey: weekKey)
-    }
-
-    func apply(json: String) {
-        let list = Course.parse(json: json)
-        if list.isEmpty { return }
-        courses = list
-        save()
-    }
-
-    func setWeek(_ w: Int) {
-        week = min(30, max(1, w))
-        save()
-    }
-
-    func importJSON(_ text: String) -> Bool {
-        let list = Course.parse(json: text)
-        if list.isEmpty { return false }
-        courses = list
-        save()
-        return true
-    }
-
-    func clearCourses() {
-        courses = []
-        save()
-    }
-
-    func exportJSON() -> String {
-        let arr = courses.map { c -> [String: Any] in
-            ["name": c.name, "teacher": c.teacher, "room": c.room,
-             "day": c.day, "start": c.start, "end": c.end,
-             "ranges": c.ranges]
-        }
-        let obj: [String: Any] = ["week": week, "courses": arr]
-        if let data = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
-           let s = String(data: data, encoding: .utf8) {
-            return s
-        }
-        return "{}"
+    var appVersion: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        return v ?? "1.0.0"
     }
 }

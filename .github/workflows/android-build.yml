@@ -1,11 +1,11 @@
-﻿name: Android Build (debug APK)
+name: Android Build (debug APK)
 
 on:
   push:
     branches: [main]
-    paths:
-      - "android/**"
-      - ".github/workflows/android-build.yml"
+    paths-ignore:
+      - "ios/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -24,24 +24,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Restore signing keystore
-        env:
-          TGU_KEYSTORE_B64: ${{ secrets.TGU_KEYSTORE_B64 }}
+      - name: Show preinstalled Android SDK
         run: |
-          mkdir -p android/signing
-          echo "$TGU_KEYSTORE_B64" | base64 -d > android/signing/tgu-debug.jks
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
 
-      - name: Build debug APK (Kotlin + Compose)
-        working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Build debug APK
+        run: |
+          chmod +x tools/build-apk.sh
+          bash tools/build-apk.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Tgu-Shangmao-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/Tgu-Shangmao-*-debug.apk
           retention-days: 14
