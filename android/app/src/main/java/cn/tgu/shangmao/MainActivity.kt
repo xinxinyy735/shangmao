@@ -89,7 +89,7 @@ fun App() {
                         store.saveWeek(w)
                     }
                     1 -> AgendaScreen(courses, week)
-                    2 -> StudyScreen(openWeb)
+                    2 -> StudyScreen(ctx, openWeb)
                     3 -> LifeScreen(ctx, openWeb, dorm) {
                         dormLauncher.launch(Intent(ctx, LoginActivity::class.java).putExtra("mode", "dorm"))
                     }
