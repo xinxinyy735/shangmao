@@ -33,6 +33,7 @@ import cn.tgu.shangmao.ui.TguBg
 import cn.tgu.shangmao.ui.TguBlue
 import cn.tgu.shangmao.ui.TguCard
 import cn.tgu.shangmao.ui.TguPurple
+import cn.tgu.shangmao.ui.WelcomeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +50,9 @@ fun App() {
     var dorm by remember { mutableStateOf(ScheduleParser.loadDorm(ctx)) }
     var week by remember { mutableStateOf(store.week()) }
     var tab by remember { mutableStateOf(0) }
+    val prefs = remember { ctx.getSharedPreferences("tgu_v2", 0) }
+    var welcomeDone by remember { mutableStateOf(prefs.getBoolean("welcome_done", false)) }
+    var nick by remember { mutableStateOf(prefs.getString("nick", "") ?: "") }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -73,6 +77,16 @@ fun App() {
 
     val openWeb: (String) -> Unit = { url ->
         launcher.launch(Intent(ctx, WebActivity::class.java).putExtra("url", url))
+    }
+
+    if (!welcomeDone) {
+        WelcomeScreen { n ->
+            val real = n.ifEmpty { "同学" }
+            prefs.edit().putString("nick", real).putBoolean("welcome_done", true).apply()
+            nick = real
+            welcomeDone = true
+        }
+        return
     }
 
     MaterialTheme(colorScheme = androidx.compose.material3.lightColorScheme(primary = TguBlue, secondary = TguPurple, background = TguBg, surface = TguCard)) {
@@ -100,7 +114,8 @@ fun App() {
                         },
                         onSync = { launcher.launch(Intent(ctx, LoginActivity::class.java)) },
                         onClear = { courses = emptyList() },
-                        onImported = { courses = store.load() }
+                        onImported = { courses = store.load() },
+                        onShowWelcome = { welcomeDone = false }
                     )
                 }
             }
