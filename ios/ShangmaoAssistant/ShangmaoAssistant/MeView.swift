@@ -9,69 +9,102 @@ struct MeView: View {
     @State private var tip = ""
 
     var body: some View {
-        NavigationView {
-            Form {
-                Section("教务账号") {
-                    TextField("学号 / 工号", text: $user)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("密码", text: $pass)
-                    Button("登录并同步课表") {
-                        let u = user.trimmingCharacters(in: .whitespaces)
-                        if u.isEmpty || pass.isEmpty { return }
-                        model.creds.save(realm: .portal, user: u, pass: pass)
-                        showLogin = true
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TguPageHeader(title: "我的", sub: "江苏商贸职业学院")
+                    .padding(.horizontal, 16)
+
+                TguCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("教务账号").font(.system(size: 13, weight: .bold)).foregroundColor(.tguSub)
+                            .padding(.top, 10)
+                        TextField("学号 / 工号", text: $user)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .textFieldStyle(.roundedBorder)
+                        SecureField("密码", text: $pass)
+                            .textFieldStyle(.roundedBorder)
+                        Button {
+                            let u = user.trimmingCharacters(in: .whitespaces)
+                            if u.isEmpty || pass.isEmpty { return }
+                            model.creds.save(realm: .portal, user: u, pass: pass)
+                            showLogin = true
+                        } label: {
+                            Text("登录并同步课表")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(Color.tguBlue)
+                                .cornerRadius(14)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 12)
                     }
                 }
+                .padding(.horizontal, 16)
 
-                Section("课表") {
-                    Stepper("当前第 \(model.week) 周",
-                            value: Binding(get: { model.week }, set: { model.setWeek($0) }),
-                            in: 1...30)
-                    Button("重新同步") { showLogin = true }
-                    Button("清空课表") { model.clearCourses() }
-                }
-
-                Section("数据") {
-                    Button("导出课表（复制到剪贴板）") {
-                        UIPasteboard.general.string = model.exportJSON()
-                        tip = "已复制到剪贴板"
-                    }
-                    Button("导入课表（从剪贴板）") {
-                        let text = UIPasteboard.general.string ?? ""
-                        tip = model.importJSON(text) ? "已导入课表" : "剪贴板里没有可用的课表 JSON"
-                    }
-                    Button("提醒设置（系统通知）") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
+                TguCard {
+                    VStack(alignment: .leading, spacing: 0) {
+                        TguRow(icon: "🗓", title: "当前第 \(model.week) 周", sub: "点右侧按钮调整")
+                        HStack {
+                            Button("-") { model.setWeek(model.week - 1) }
+                                .foregroundColor(.tguBlue)
+                            Spacer()
+                            Button("+") { model.setWeek(model.week + 1) }
+                                .foregroundColor(.tguBlue)
+                        }
+                        TguRow(icon: "📤", title: "导出课表", sub: "复制到剪贴板")
+                            .onTapGesture {
+                                UIPasteboard.general.string = model.exportJSON()
+                                tip = "已复制到剪贴板"
+                            }
+                        TguRow(icon: "📥", title: "导入课表", sub: "从剪贴板")
+                            .onTapGesture {
+                                let text = UIPasteboard.general.string ?? ""
+                                tip = model.importJSON(text) ? "已导入课表" : "剪贴板里没有可用的课表 JSON"
+                            }
+                        TguRow(icon: "🔔", title: "提醒设置", sub: "系统通知")
+                            .onTapGesture {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        TguRow(icon: "🧹", title: "清空课表", sub: "只清本机已保存的课表")
+                            .onTapGesture { model.clearCourses() }
+                        if !tip.isEmpty {
+                            Text(tip).font(.system(size: 12)).foregroundColor(.tguSub).padding(.bottom, 8)
                         }
                     }
-                    if !tip.isEmpty {
-                        Text(tip).font(.caption).foregroundStyle(.secondary)
-                    }
+                    .padding(.bottom, 4)
                 }
+                .padding(.horizontal, 16)
 
-                Section("关于") {
-                    Text("学期：2026-2027 学年 第 1 学期").font(.caption).foregroundStyle(.secondary)
-                    Text("开学：2026-09-07 · 共 18 周").font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Text("版本")
-                        Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-                            .foregroundStyle(.secondary)
+                TguCard {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("关于").font(.system(size: 13, weight: .bold)).foregroundColor(.tguSub)
+                            .padding(.top, 10)
+                        TguRow(icon: "📅", title: "学期", sub: "2026-2027 学年 第 1 学期 · 开学 2026-09-07 · 共 18 周")
+                        TguRow(icon: "ℹ️", title: "版本",
+                               sub: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+                        Link("开源地址：github.com/xinxinyy735/shangmao",
+                             destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
+                            .font(.system(size: 13))
+                            .padding(.vertical, 10)
                     }
-                    Link("开源地址：github.com/xinxinyy735/shangmao",
-                         destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
+                    .padding(.bottom, 4)
                 }
+                .padding(.horizontal, 16)
             }
-            .navigationTitle("我的")
-            .onAppear {
-                user = model.creds.user(realm: .portal)
-                pass = model.creds.pass(realm: .portal)
-            }
-            .sheet(isPresented: $showLogin) {
-                LoginScreen().environmentObject(model)
-            }
+            .padding(.bottom, 20)
+        }
+        .background(Color.tguBg)
+        .onAppear {
+            user = model.creds.user(realm: .portal)
+            pass = model.creds.pass(realm: .portal)
+        }
+        .sheet(isPresented: $showLogin) {
+            LoginScreen().environmentObject(model)
         }
     }
 }

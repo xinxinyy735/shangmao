@@ -9,41 +9,61 @@ struct StudyView: View {
     @State private var showWeb = false
 
     var body: some View {
-        NavigationView {
-            List {
-                Section("学习通") {
-                    Button("打开学习通网页") { showWeb = true }
-                    TextField("手机号 / 账号", text: $user)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("密码", text: $pass)
-                    HStack {
-                        Button("登录") { Task { await doLogin() } }.disabled(busy)
-                        Spacer()
-                        Button("刷新课程") { Task { await refresh() } }.disabled(busy)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TguPageHeader(title: "学习", sub: "学习通 · 课程与通知")
+                    .padding(.horizontal, 16)
+
+                TguCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Button("打开学习通网页") { showWeb = true }
+                            .foregroundColor(.tguBlue)
+
+                        TextField("手机号 / 账号", text: $user)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .textFieldStyle(.roundedBorder)
+                        SecureField("密码", text: $pass)
+                            .textFieldStyle(.roundedBorder)
+                        HStack {
+                            Button("登录") { Task { await doLogin() } }.disabled(busy)
+                                .foregroundColor(.tguBlue)
+                            Spacer()
+                            Button("刷新课程") { Task { await refresh() } }.disabled(busy)
+                                .foregroundColor(.tguBlue)
+                        }
+                        if !status.isEmpty {
+                            Text(status).font(.system(size: 12)).foregroundColor(.tguSub)
+                        }
                     }
-                    if !status.isEmpty {
-                        Text(status).font(.caption).foregroundStyle(.secondary)
-                    }
+                    .padding(.vertical, 12)
                 }
+                .padding(.horizontal, 16)
 
                 if !courses.isEmpty {
-                    Section("我的课程（\(courses.count)）") {
-                        ForEach(courses) { c in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(c.name).font(.headline)
-                                if !c.teacher.isEmpty {
-                                    Text(c.teacher).font(.caption).foregroundStyle(.secondary)
+                    TguCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("我的课程（\(courses.count)）")
+                                .font(.system(size: 13, weight: .bold)).foregroundColor(.tguSub)
+                            ForEach(courses) { c in
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(c.name).font(.system(size: 14.5, weight: .semibold)).foregroundColor(.tguInk)
+                                    if !c.teacher.isEmpty {
+                                        Text(c.teacher).font(.system(size: 11.5)).foregroundColor(.tguSub)
+                                    }
                                 }
                             }
                         }
+                        .padding(.vertical, 12)
                     }
+                    .padding(.horizontal, 16)
                 }
             }
-            .navigationTitle("学习")
-            .sheet(isPresented: $showWeb) {
-                WebSheet(title: "学习通", urlString: "https://v8.chaoxing.com/")
-            }
+            .padding(.bottom, 20)
+        }
+        .background(Color.tguBg)
+        .sheet(isPresented: $showWeb) {
+            WebSheet(title: "学习通", urlString: "https://v8.chaoxing.com/")
         }
     }
 

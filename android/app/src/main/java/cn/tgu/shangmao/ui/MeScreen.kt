@@ -104,7 +104,7 @@ fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit,
         Text("关于", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("学期：2026-2027 学年 第 1 学期", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Text("开学：2026-09-07 · 共 18 周", fontSize = 13.sp)
-        Text("版本 2.7.0", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        Text("版本 2.8.0", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         TextButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
         }) { Text("开源地址：github.com/xinxinyy735/shangmao") }
