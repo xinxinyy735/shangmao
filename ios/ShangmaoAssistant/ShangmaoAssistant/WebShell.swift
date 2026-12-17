@@ -243,8 +243,16 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         case "requestStorage":
             toast("日志/报告写在 App 的 Documents 里，可在「文件」App 中查看")
         case "openWelcome":
-            UserDefaults.standard.set(false, forKey: "welcome_done")
-            toast("欢迎页文案由 H5 控制")
+            let host = UIHostingController(rootView: WelcomeGateView { name in
+                let real = name.isEmpty ? "同学" : name
+                UserDefaults.standard.set(real, forKey: "nick_name")
+                UserDefaults.standard.set(true, forKey: "welcome_done")
+                self.dismiss(animated: true)
+                self.injectCache()
+                self.web.reload()
+            })
+            host.modalPresentationStyle = .fullScreen
+            present(host, animated: true)
         case "pickLogo":
             pickLogo()
         case "resetLogo":

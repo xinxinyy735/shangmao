@@ -13,10 +13,7 @@ struct ShangmaoAssistantApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WebShell(model: model)
-                .ignoresSafeArea(.container, edges: [])
-                .preferredColorScheme(nil)
-                .onAppear { model.bootstrap() }
+            RootGate(model: model)
         }
     }
 }

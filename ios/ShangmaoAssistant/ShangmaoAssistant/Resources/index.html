@@ -3657,15 +3657,15 @@ function refreshCxProgress() {
         '<div class="muted" style="font-size:12.5px;margin-top:6px;text-align:center;letter-spacing:.01em">v' + esc(APP_VER) + '</div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px">' +
-        '<div class="card-hd"><span class="ic">🎬</span>官方抖音群</div>' +
+        '<div class="card-hd"><span class="ic">🔗</span>项目开源地址</div>' +
         '<div class="row" style="padding:10px 0">' +
-          '<span class="lb"><b>484281899263</b><span>打开抖音搜索这个群号，进群拿最新安装包</span></span>' +
-          '<span class="rt"><button class="chip" data-act="copy-douyin">复制群号</button></span>' +
+          '<span class="lb"><b>github.com/xinxinyy735/shangmao</b><span>源码与安装包都在这个仓库</span></span>' +
+          '<span class="rt"><button class="chip" data-act="copy-repo">复制地址</button></span>' +
         '</div>' +
         '<div style="display:flex;gap:9px;margin-top:10px">' +
-          '<button class="btn primary" style="flex:1" data-act="open-douyin">打开抖音</button>' +
+          '<button class="btn primary" style="flex:1" data-act="open-repo">打开开源仓库</button>' +
         '</div>' +
-        '<p class="card-desc" style="margin-top:10px">关注作者，新版本、修复包都先在群里发。</p>' +
+        '<p class="card-desc" style="margin-top:10px">MIT 协议，欢迎查看和提 Issue。</p>' +
       '</div>' +
       '<div class="rows" style="margin-top:12px">' +
         '<div class="row"><span class="lb"><b>发布者</b><span>商贸助手 · 作者 Yxin</span></span></div>' +
@@ -4396,19 +4396,18 @@ function refreshCxProgress() {
         break;
       case 'open': openUrl(t.getAttribute('data-url')); break;
       case 'notify-test': testNotify(); break;
-      case 'copy-douyin': {
-        copyText('484281899263');
+      case 'copy-repo': {
+        copyText('https://github.com/xinxinyy735/shangmao');
         break;
       }
-      case 'open-douyin': {
+      case 'open-repo': {
         try {
-          if (window.TguNative && window.TguNative.pgOpen) {
-            window.TguNative.pgOpen('snssdk1128://');
-            toast('已尝试打开抖音，搜索群号 484281899263');
+          if (window.TguNative && window.TguNative.openExternal) {
+            window.TguNative.openExternal('https://github.com/xinxinyy735/shangmao');
           } else {
-            copyText('484281899263');
+            window.open('https://github.com/xinxinyy735/shangmao', '_blank');
           }
-        } catch (e) { copyText('484281899263'); }
+        } catch (e) { copyText('https://github.com/xinxinyy735/shangmao'); }
         break;
       }
       case 'dorm-toggle': {
