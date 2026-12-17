@@ -28,6 +28,11 @@ import cn.tgu.shangmao.ui.LifeScreen
 import cn.tgu.shangmao.ui.MeScreen
 import cn.tgu.shangmao.ui.ScheduleScreen
 import cn.tgu.shangmao.ui.StudyScreen
+import cn.tgu.shangmao.ui.TguTabBar
+import cn.tgu.shangmao.ui.TguBg
+import cn.tgu.shangmao.ui.TguBlue
+import cn.tgu.shangmao.ui.TguCard
+import cn.tgu.shangmao.ui.TguPurple
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,17 +75,10 @@ fun App() {
         launcher.launch(Intent(ctx, WebActivity::class.java).putExtra("url", url))
     }
 
-    MaterialTheme {
+    MaterialTheme(colorScheme = androidx.compose.material3.lightColorScheme(primary = TguBlue, secondary = TguPurple, background = TguBg, surface = TguCard)) {
         Scaffold(
-            bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Text("课") }, label = { Text("课程") })
-                    NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Text("日") }, label = { Text("日程") })
-                    NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Text("学") }, label = { Text("学习") })
-                    NavigationBarItem(selected = tab == 3, onClick = { tab = 3 }, icon = { Text("生") }, label = { Text("生活") })
-                    NavigationBarItem(selected = tab == 4, onClick = { tab = 4 }, icon = { Text("我") }, label = { Text("我的") })
-                }
-            }
+            containerColor = TguBg,
+            bottomBar = { TguTabBar(tab) { tab = it } }
         ) { padding ->
             Box(Modifier.padding(padding)) {
                 when (tab) {

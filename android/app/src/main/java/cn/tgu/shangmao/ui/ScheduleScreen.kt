@@ -54,6 +54,7 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
     val todayCourses = courses.filter { it.day == today && it.active(week) }
 
     Column(Modifier.fillMaxSize()) {
+        PageHeader("课程表", "江苏商贸职业学院 · 第 $week 周")
         Row(
             Modifier
                 .fillMaxWidth()

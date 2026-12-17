@@ -28,6 +28,7 @@ fun LifeScreen(ctx: Context, onOpen: (String) -> Unit, dorm: List<DormRecord>, o
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        PageHeader("生活", "宿舍 · 洗衣 · 校园 · 快递")
         Text("宿舍卫生", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         if (dorm.isNotEmpty()) {
             val latest = dorm.first()

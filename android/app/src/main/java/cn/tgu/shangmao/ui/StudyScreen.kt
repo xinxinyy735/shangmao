@@ -51,6 +51,7 @@ fun StudyScreen(ctx: Context, onOpen: (String) -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        PageHeader("学习", "学习通 · 课程与通知")
         Text("学习通", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         TextButton(onClick = { onOpen("https://v8.chaoxing.com/") }) { Text("打开学习通网页") }
 
