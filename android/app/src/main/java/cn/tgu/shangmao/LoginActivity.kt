@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import cn.tgu.shangmao.data.CourseStore
@@ -12,20 +14,25 @@ import cn.tgu.shangmao.data.ScheduleParser
 import org.json.JSONTokener
 
 /**
- * 教务登录：WebView 走门户 / CAS；登录后跳课表页，用 extract.js 抓 JSON，回传原生解析。
- * 原生只做登录与取数，界面全部由 Compose 绘制。
+ * 登录 + 取数：
+ *   mode=timetable（默认）→ 教务课表
+ *   mode=dorm → 宿舍卫生（webvpn 前缀从请求里抓，直跳 sswsapp）
  */
 class LoginActivity : Activity() {
     private var web: WebView? = null
     private var tries = 0
     private var jumped = false
     private var done = false
+    private var mode = "timetable"
+    private var webvpnBase = ""
 
     private val portal = "https://portal.casb.jsbc.edu.cn:5443/"
     private val timetable = "https://jwglqz.jsbc.edu.cn/jsxsd/sso.jsp?jumpUrl=/xskb/xskb_list.do"
+    private val dormPath = "xsfw/sys/sswsapp/*default/index.do#/dorm_health_student"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        mode = intent.getStringExtra("mode") ?: "timetable"
         val w = WebView(this)
         web = w
         w.settings.javaScriptEnabled = true
@@ -35,23 +42,33 @@ class LoginActivity : Activity() {
         w.settings.textZoom = 100
         w.settings.setSupportZoom(false)
         w.settings.builtInZoomControls = false
-        w.settings.loadWithOverviewMode = true
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
 
         w.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                try {
+                    val u = request.url?.toString() ?: ""
+                    if (webvpnBase.isEmpty() && u.contains("/http/webvpn")) {
+                        val a = u.indexOf("/http/webvpn")
+                        val b = u.indexOf("/", a + 6)
+                        if (b > 0) webvpnBase = u.substring(0, b + 1)
+                    }
+                } catch (_: Throwable) {
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 if (done) return
                 tries++
-                view.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m);}if(m){m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');}})()", null)
                 if (tries > 30) {
                     finish()
                     return
                 }
-                if (url.contains("xskb_list.do") || url.contains("xskb")) {
-                    grab(view)
-                    return
-                }
+                view.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';(document.head||document.documentElement).appendChild(m);}if(m){m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');}})()", null)
+
+                // 登录页自动填表
                 val store = CourseStore(this@LoginActivity)
                 val u = store.user()
                 val p = store.pass()
@@ -71,6 +88,21 @@ class LoginActivity : Activity() {
                         u.replace("\"", "") + "\",\"" + p.replace("\"", "") + "\")"
                     view.evaluateJavascript(js, null)
                 }
+
+                if (mode == "dorm") {
+                    if (!jumped && webvpnBase.isNotEmpty() && tries >= 2) {
+                        jumped = true
+                        view.loadUrl(webvpnBase + dormPath)
+                        return
+                    }
+                    if (url.contains("dorm_health_student") || url.contains("sswsapp")) grab(view)
+                    return
+                }
+
+                if (url.contains("xskb_list.do") || url.contains("xskb")) {
+                    grab(view)
+                    return
+                }
                 if (!jumped && (url.contains("portal.casb") || url.contains("ehall")) && tries >= 3) {
                     jumped = true
                     view.loadUrl(timetable)
@@ -88,15 +120,20 @@ class LoginActivity : Activity() {
             w.evaluateJavascript(js) { v ->
                 if (done) return@evaluateJavascript
                 val json = decodeJsString(v)
-                val list = ScheduleParser.parseCourses(json)
-                if (list.isNotEmpty()) {
+                val ok = if (mode == "dorm") {
+                    ScheduleParser.dormCount(json) > 0
+                } else {
+                    ScheduleParser.parseCourses(json).isNotEmpty()
+                }
+                if (ok) {
                     done = true
-                    CourseStore(this).save(list)
+                    if (mode == "dorm") ScheduleParser.saveDorm(this, json)
+                    else CourseStore(this).save(ScheduleParser.parseCourses(json))
                     val i = Intent()
                     i.putExtra("json", json)
                     setResult(Activity.RESULT_OK, i)
                     finish()
-                } else if (tries < 30) {
+                } else if (tries < 40) {
                     tries++
                     w.postDelayed({ grab(w) }, 2500)
                 } else {

@@ -41,6 +41,7 @@ fun App() {
     val ctx = LocalContext.current
     val store = remember { CourseStore(ctx) }
     var courses by remember { mutableStateOf(store.load()) }
+    var dorm by remember { mutableStateOf(ScheduleParser.loadDorm(ctx)) }
     var week by remember { mutableStateOf(store.week()) }
     var tab by remember { mutableStateOf(0) }
 
@@ -54,6 +55,14 @@ fun App() {
                 courses = list
                 store.save(list)
             }
+        }
+    }
+
+    val dormLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            dorm = ScheduleParser.loadDorm(ctx)
         }
     }
 
@@ -81,7 +90,9 @@ fun App() {
                     }
                     1 -> AgendaScreen(courses, week)
                     2 -> StudyScreen(openWeb)
-                    3 -> LifeScreen(ctx, openWeb)
+                    3 -> LifeScreen(ctx, openWeb, dorm) {
+                        dormLauncher.launch(Intent(ctx, LoginActivity::class.java).putExtra("mode", "dorm"))
+                    }
                     else -> MeScreen(
                         ctx = ctx,
                         week = week,

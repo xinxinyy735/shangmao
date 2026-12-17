@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,25 +18,44 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.tgu.shangmao.data.DormRecord
 
 @Composable
-fun LifeScreen(ctx: Context, onOpen: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("宿舍", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Button(onClick = { onOpen("https://portal.casb.jsbc.edu.cn:5443/") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("宿舍卫生")
+fun LifeScreen(ctx: Context, onOpen: (String) -> Unit, dorm: List<DormRecord>, onFetchDorm: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text("宿舍卫生", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        if (dorm.isNotEmpty()) {
+            val latest = dorm.first()
+            Text(
+                "最新：${latest.room} · ${latest.score?.toInt() ?: "-"} 分 · ${latest.level} · ${latest.date}",
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text("共 ${dorm.size} 条记录", fontSize = 12.sp, color = Color.Gray)
+        } else {
+            Text("还没有数据，点下面按钮获取", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 6.dp))
+        }
+        Button(onClick = onFetchDorm, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text("获取最新数据")
         }
 
         Text("洗衣（胖乖）", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp))
         Text("扫码洗衣下一版接入", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 6.dp))
 
         Text("校园生活", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp))
-        Button(onClick = { onOpen("http://onecard.jsbc.edu.cn:28992/berserker-auth/cas/login/wisedu") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("一卡通")
-        }
-        Button(onClick = { onOpen("https://ehall.jsbc.edu.cn/qljfwapp/sys/lwPsTsgApp/*default/index.do#/wgh") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            Text("图书馆")
-        }
+        Button(
+            onClick = { onOpen("http://onecard.jsbc.edu.cn:28992/berserker-auth/cas/login/wisedu") },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { Text("一卡通") }
+        Button(
+            onClick = { onOpen("https://ehall.jsbc.edu.cn/qljfwapp/sys/lwPsTsgApp/*default/index.do#/wgh") },
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+        ) { Text("图书馆") }
 
         Text("快递", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp))
         Row(Modifier.padding(top = 8.dp)) {

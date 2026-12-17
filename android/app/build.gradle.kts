@@ -26,8 +26,8 @@ android {
         applicationId = "cn.tgu.schedule.Yxin"
         minSdk = 23
         targetSdk = 34
-        versionCode = 183
-        versionName = "2.2.0"
+        versionCode = 184
+        versionName = "2.3.0"
     }
 
     compileOptions {
