@@ -43,6 +43,8 @@ struct MeView: View {
                 }
 
                 Section("关于") {
+                    Text("学期：2026-2027 学年 第 1 学期").font(.caption).foregroundStyle(.secondary)
+                    Text("开学：2026-09-07 · 共 18 周").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Text("版本")
                         Spacer()

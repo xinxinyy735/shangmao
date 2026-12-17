@@ -1,4 +1,4 @@
-name: Android Build (debug APK)
+﻿name: Android Build (debug APK)
 
 on:
   push:
@@ -27,6 +27,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+
+      - name: Restore signing keystore
+        env:
+          TGU_KEYSTORE_B64: ${{ secrets.TGU_KEYSTORE_B64 }}
+        run: |
+          mkdir -p android/signing
+          echo "$TGU_KEYSTORE_B64" | base64 -d > android/signing/tgu-debug.jks
 
       - name: Build debug APK (Kotlin + Compose)
         working-directory: android

@@ -4,6 +4,21 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        create("tgu") {
+            storeFile = rootProject.file("signing/tgu-debug.jks")
+            storePassword = System.getenv("TGU_STORE_PASS") ?: "android"
+            keyAlias = System.getenv("TGU_KEY_ALIAS") ?: "tgu"
+            keyPassword = System.getenv("TGU_KEY_PASS") ?: "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("tgu")
+        }
+    }
+
     namespace = "cn.tgu.shangmao"
     compileSdk = 34
 
@@ -11,8 +26,8 @@ android {
         applicationId = "cn.tgu.schedule.Yxin"
         minSdk = 23
         targetSdk = 34
-        versionCode = 182
-        versionName = "2.1.0"
+        versionCode = 183
+        versionName = "2.2.0"
     }
 
     compileOptions {

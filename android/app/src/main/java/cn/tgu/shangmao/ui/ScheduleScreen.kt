@@ -138,7 +138,7 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
                                     )
                                     .width(colW - 3.dp)
                                     .height(RowH * (e - s + 1).toFloat() - 3.dp)
-                                    .background(Color(0x223B82F6), RoundedCornerShape(6.dp))
+                                    .background(Color(0x33000000 or courseColor(c.name)), RoundedCornerShape(6.dp))
                                     .padding(3.dp)
                             ) {
                                 Column {
@@ -163,3 +163,8 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
 }
 
 private fun String.serialized(): String = this
+
+
+private val TILE_COLORS = longArrayOf(0x3B82F6, 0x10B981, 0xF59E0B, 0xEF4444, 0x8B5CF6, 0x14B8A6, 0xEC4899)
+
+private fun courseColor(name: String): Int = TILE_COLORS[Math.abs(name.hashCode()) % TILE_COLORS.size].toInt()
