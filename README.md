@@ -39,8 +39,8 @@ GitHub Releases 里放两端安装包：
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| Android | `Tgu-Shangmao-<版本>-debug.apk` | 直接安装（最低 Android 6.0 / API 23） |
-| iOS | `ShangmaoAssistant-unsigned-1.83.0.ipa` | 未签名，用 Sideloadly / AltStore 以自己的 Apple ID 重签后安装（免费账号 7 天） |
+| Android | [Tgu-Shangmao-1.83.0-debug.apk](https://github.com/xinxinyy735/shangmao/releases/download/v1.83.0/Tgu-Shangmao-1.83.0-debug.apk) | 直接安装（最低 Android 6.0 / API 23，原 tgu 签名） |
+| iOS | [ShangmaoAssistant-unsigned-1.83.0.ipa](https://github.com/xinxinyy735/shangmao/releases/download/v1.83.0/ShangmaoAssistant-unsigned-1.83.0.ipa) | 未签名，用 Sideloadly / AltStore 以自己的 Apple ID 重签后安装（免费账号 7 天） |
 
 ## 使用
 
