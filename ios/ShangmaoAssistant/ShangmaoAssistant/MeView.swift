@@ -1,10 +1,12 @@
 import SwiftUI
+import UIKit
 
 struct MeView: View {
     @EnvironmentObject var model: AppModel
     @State private var showLogin = false
     @State private var user = ""
     @State private var pass = ""
+    @State private var tip = ""
 
     var body: some View {
         NavigationView {
@@ -27,6 +29,17 @@ struct MeView: View {
                             value: Binding(get: { model.week }, set: { model.setWeek($0) }),
                             in: 1...30)
                     Button("重新同步") { showLogin = true }
+                    Button("清空课表") { model.clearCourses() }
+                }
+
+                Section("数据") {
+                    Button("导出课表（复制到剪贴板）") {
+                        UIPasteboard.general.string = model.exportJSON()
+                        tip = "已复制到剪贴板"
+                    }
+                    if !tip.isEmpty {
+                        Text(tip).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("关于") {
@@ -36,7 +49,8 @@ struct MeView: View {
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
                             .foregroundStyle(.secondary)
                     }
-                    Link("开源地址：github.com/xinxinyy735/shangmao", destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
+                    Link("开源地址：github.com/xinxinyy735/shangmao",
+                         destination: URL(string: "https://github.com/xinxinyy735/shangmao")!)
                 }
             }
             .navigationTitle("我的")
@@ -45,8 +59,7 @@ struct MeView: View {
                 pass = model.creds.pass(realm: .portal)
             }
             .sheet(isPresented: $showLogin) {
-                LoginScreen()
-                    .environmentObject(model)
+                LoginScreen().environmentObject(model)
             }
         }
     }

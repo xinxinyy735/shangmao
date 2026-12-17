@@ -27,18 +27,37 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.tgu.shangmao.data.Course
+import cn.tgu.shangmao.data.SchoolPeriods
+import java.util.Calendar
+import java.util.TimeZone
 
-private val RowH: Dp = 54.dp
+private val RowH: Dp = 52.dp
 private val LeftW: Dp = 22.dp
-private const val Rows = 12
+private const val Rows = 13
+
+private fun dayNumber(week: Int, day: Int): Int {
+    val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"))
+    cal.set(2026, Calendar.SEPTEMBER, 7, 0, 0, 0)
+    cal.add(Calendar.DAY_OF_MONTH, (week - 1) * 7 + (day - 1))
+    return cal.get(Calendar.DAY_OF_MONTH)
+}
+
+private fun todayWeekday(): Int {
+    val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"))
+    val w = cal.get(Calendar.DAY_OF_WEEK)
+    return if (w == 1) 7 else w - 1
+}
 
 @Composable
 fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
+    val today = todayWeekday()
+    val todayCourses = courses.filter { it.day == today && it.active(week) }
+
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = { onWeek(week - 1) }) { Text("◀") }
@@ -46,26 +65,40 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
             TextButton(onClick = { onWeek(week + 1) }) { Text("▶") }
         }
 
+        val (live, next) = SchoolPeriods.currentAndNext(todayCourses)
+        if (live != null || next != null) {
+            val c = live ?: next!!
+            val label = if (live != null) "正在上课" else "下一节"
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .background(Color(0x2245A0E0), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("$label ${c.name}", fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(SchoolPeriods.timeRange(c), fontSize = 11.sp, color = Color.Gray)
+            }
+        }
+
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             Spacer(Modifier.width(LeftW))
-            listOf("一", "二", "三", "四", "五", "六", "日").forEach { d ->
-                Text(
-                    "周$d",
-                    fontSize = 11.sp,
-                    color = Color.Gray,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
+            listOf("一", "二", "三", "四", "五", "六", "日").forEachIndexed { i, d ->
+                val day = i + 1
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(if (day == today) "今" else d.serialized(), fontSize = 10.sp, color = if (day == today) Color(0xFF3B82F6) else Color.Gray)
+                    Text("${dayNumber(week, day)}", fontSize = 10.sp, color = if (day == today) Color(0xFF3B82F6) else Color.Gray)
+                }
             }
         }
 
         if (courses.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    "还没有课表\n去「我的」→「登录并同步课表」",
-                    textAlign = TextAlign.Center,
-                    color = Color.Gray
-                )
+                Text("还没有课表\n去「我的」→「登录并同步课表」", textAlign = TextAlign.Center, color = Color.Gray)
             }
         } else {
             val visible = courses.filter { it.active(week) }
@@ -117,12 +150,7 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
                                         maxLines = 2
                                     )
                                     if (c.room.isNotEmpty()) {
-                                        Text(
-                                            c.room,
-                                            fontSize = 8.sp,
-                                            color = Color.Gray,
-                                            maxLines = 1
-                                        )
+                                        Text(c.room, fontSize = 8.sp, color = Color.Gray, maxLines = 1)
                                     }
                                 }
                             }
@@ -133,3 +161,5 @@ fun ScheduleScreen(courses: List<Course>, week: Int, onWeek: (Int) -> Unit) {
         }
     }
 }
+
+private fun String.serialized(): String = this

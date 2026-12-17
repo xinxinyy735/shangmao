@@ -36,6 +36,16 @@ class CourseStore(private val ctx: Context) {
         sp.edit().putInt("week", w).apply()
     }
 
+    fun clear() {
+        sp.edit().remove("courses").apply()
+    }
+
+    fun exportJson(): String {
+        val arr = JSONArray()
+        load().forEach { arr.put(it.toJson()) }
+        return "{\"week\":${week()},\"courses\":${arr}}"
+    }
+
     fun user(): String = sp.getString("user", "") ?: ""
     fun pass(): String = sp.getString("pass", "") ?: ""
 

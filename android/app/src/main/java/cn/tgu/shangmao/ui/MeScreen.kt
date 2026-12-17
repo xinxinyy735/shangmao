@@ -1,5 +1,7 @@
 package cn.tgu.shangmao.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,10 +32,11 @@ import androidx.compose.ui.unit.sp
 import cn.tgu.shangmao.data.CourseStore
 
 @Composable
-fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit) {
+fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit, onClear: () -> Unit) {
     val store = remember { CourseStore(ctx) }
     var user by remember { mutableStateOf(store.user()) }
     var pass by remember { mutableStateOf(store.pass()) }
+    var tip by remember { mutableStateOf("") }
 
     Column(
         Modifier
@@ -72,10 +75,21 @@ fun MeScreen(ctx: Context, week: Int, onWeek: (Int) -> Unit, onSync: () -> Unit)
             TextButton(onClick = { onWeek(week - 1) }) { Text("-") }
             TextButton(onClick = { onWeek(week + 1) }) { Text("+") }
         }
+        TextButton(onClick = {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("课表", store.exportJson()))
+            tip = "已复制到剪贴板"
+        }) { Text("导出课表（复制到剪贴板）") }
+        if (tip.isNotEmpty()) Text(tip, fontSize = 12.sp)
+
+        TextButton(onClick = {
+            store.clear()
+            onClear()
+        }) { Text("清空课表") }
 
         Spacer(Modifier.height(20.dp))
         Text("关于", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text("版本 2.0.1", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("版本 2.1.0", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         TextButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xinxinyy735/shangmao")))
         }) { Text("开源地址：github.com/xinxinyy735/shangmao") }

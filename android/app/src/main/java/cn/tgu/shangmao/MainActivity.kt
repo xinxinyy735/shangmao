@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,8 +24,10 @@ import androidx.compose.ui.platform.LocalContext
 import cn.tgu.shangmao.data.CourseStore
 import cn.tgu.shangmao.data.ScheduleParser
 import cn.tgu.shangmao.ui.AgendaScreen
+import cn.tgu.shangmao.ui.LifeScreen
 import cn.tgu.shangmao.ui.MeScreen
 import cn.tgu.shangmao.ui.ScheduleScreen
+import cn.tgu.shangmao.ui.StudyScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,13 +57,19 @@ fun App() {
         }
     }
 
+    val openWeb: (String) -> Unit = { url ->
+        launcher.launch(Intent(ctx, WebActivity::class.java).putExtra("url", url))
+    }
+
     MaterialTheme {
         Scaffold(
             bottomBar = {
                 NavigationBar {
                     NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Text("课") }, label = { Text("课程") })
                     NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Text("日") }, label = { Text("日程") })
-                    NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Text("我") }, label = { Text("我的") })
+                    NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Text("学") }, label = { Text("学习") })
+                    NavigationBarItem(selected = tab == 3, onClick = { tab = 3 }, icon = { Text("生") }, label = { Text("生活") })
+                    NavigationBarItem(selected = tab == 4, onClick = { tab = 4 }, icon = { Text("我") }, label = { Text("我的") })
                 }
             }
         ) { padding ->
@@ -73,6 +80,8 @@ fun App() {
                         store.saveWeek(w)
                     }
                     1 -> AgendaScreen(courses, week)
+                    2 -> StudyScreen(openWeb)
+                    3 -> LifeScreen(ctx, openWeb)
                     else -> MeScreen(
                         ctx = ctx,
                         week = week,
@@ -80,9 +89,8 @@ fun App() {
                             week = w
                             store.saveWeek(w)
                         },
-                        onSync = {
-                            launcher.launch(Intent(ctx, LoginActivity::class.java))
-                        }
+                        onSync = { launcher.launch(Intent(ctx, LoginActivity::class.java)) },
+                        onClear = { courses = emptyList() }
                     )
                 }
             }

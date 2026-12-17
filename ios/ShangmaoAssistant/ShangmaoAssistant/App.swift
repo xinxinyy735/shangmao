@@ -29,26 +29,45 @@ final class AppModel: ObservableObject {
         week = w > 0 ? w : AppModel.semesterWeek()
     }
 
-    /// 默认以 2026-09-07（周一）为第一周，按上海时区算
-    static func semesterWeek() -> Int {
+    static var calendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
+        cal.firstWeekday = 2
+        return cal
+    }
+
+    /// 2026-09-07（周一）为第一周
+    static func semesterStart() -> Date {
         var c = DateComponents()
         c.year = 2026
         c.month = 9
         c.day = 7
-        guard let start = cal.date(from: c) else { return 1 }
+        return calendar.date(from: c) ?? Date()
+    }
+
+    static func semesterWeek() -> Int {
+        let cal = calendar
         let days = cal.dateComponents([.day],
-                                      from: cal.startOfDay(for: start),
+                                      from: cal.startOfDay(for: semesterStart()),
                                       to: cal.startOfDay(for: Date())).day ?? 0
         return max(1, days / 7 + 1)
     }
 
     static func todayWeekday() -> Int {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .current
-        let w = cal.component(.weekday, from: Date())  // 1 = Sun ... 7 = Sat
+        let w = calendar.component(.weekday, from: Date())
         return w == 1 ? 7 : w - 1
+    }
+
+    static func date(week: Int, day: Int) -> Date {
+        let cal = calendar
+        let base = cal.date(byAdding: .day, value: (week - 1) * 7 + (day - 1), to: semesterStart()) ?? Date()
+        return base
+    }
+
+    static func todayText() -> String {
+        let cal = calendar
+        let c = cal.dateComponents([.month, .day], from: Date())
+        return "\(c.month ?? 0)月\(c.day ?? 0)日"
     }
 
     func save() {
@@ -68,5 +87,24 @@ final class AppModel: ObservableObject {
     func setWeek(_ w: Int) {
         week = min(30, max(1, w))
         save()
+    }
+
+    func clearCourses() {
+        courses = []
+        save()
+    }
+
+    func exportJSON() -> String {
+        let arr = courses.map { c -> [String: Any] in
+            ["name": c.name, "teacher": c.teacher, "room": c.room,
+             "day": c.day, "start": c.start, "end": c.end,
+             "ranges": c.ranges]
+        }
+        let obj: [String: Any] = ["week": week, "courses": arr]
+        if let data = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]),
+           let s = String(data: data, encoding: .utf8) {
+            return s
+        }
+        return "{}"
     }
 }
