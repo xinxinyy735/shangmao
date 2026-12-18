@@ -202,6 +202,22 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         return "data:image/png;base64," + data.base64EncodedString()
     }
 
+    private func fetchLatestRelease() -> String {
+        guard let url = URL(string: "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest") else { return "" }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        req.setValue("shangmao-app", forHTTPHeaderField: "User-Agent")
+        var out = ""
+        let sem = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: req) { data, _, _ in
+            if let d = data, let s = String(data: d, encoding: .utf8) { out = s }
+            sem.signal()
+        }.resume()
+        _ = sem.wait(timeout: .now() + 18)
+        return out
+    }
+
     // MARK: - 同步桥（JS prompt → 原生返回 JSON）
 
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
@@ -224,6 +240,8 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
                 out = Cx.shared.notices(Int(arg) ?? 2)
             case "cxSchedule":
                 out = Cx.shared.schedule(Int(arg) ?? 0)
+            case "checkUpdate":
+                out = self.fetchLatestRelease()
             default:
                 out = ""
             }

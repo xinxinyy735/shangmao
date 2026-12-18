@@ -87,6 +87,7 @@ enum BridgeJS {
         logoData: function () { return cache().logo || ''; },
         // 学习通：同步桥（prompt → 原生同步返回 JSON）
         cxLogin: function (u, pw) { return sync('cxLogin', JSON.stringify([u || '', pw || ''])); },
+        checkUpdate: function () { return sync('checkUpdate', ''); },
         cxCourses: function () { return sync('cxCourses', ''); },
         cxNotices: function (n) { return sync('cxNotices', String(n || 2)); },
         cxSchedule: function (w) { return sync('cxSchedule', String(w || 0)); },
