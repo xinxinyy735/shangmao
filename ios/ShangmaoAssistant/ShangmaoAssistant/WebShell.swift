@@ -313,6 +313,11 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
             let payload = (args.first as? String) ?? "{}"
             if let d = UserDefaults(suiteName: "group.cn.tgu.shangmao") {
                 d.set(payload, forKey: "widget_payload")
+                d.synchronize()
+            }
+            // 免费签名常把 App Group 能力剥掉，额外写一份到命名剪贴板，小组件在那时改读它
+            if let pb = UIPasteboard(name: UIPasteboard.Name("tgu.widget.payload"), create: true) {
+                pb.string = payload
             }
             WidgetCenter.shared.reloadAllTimelines()
         case "openCxStudy":
@@ -321,8 +326,6 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         case "openPickup":
             let kind = (args.first as? String) ?? ""
             openPickup(kind)
-        case "scheduleAlarms", "updateWidget":
-            break
         case "pgSendCode":
             let phone = (args.first as? String) ?? ""
             DispatchQueue.global().async {

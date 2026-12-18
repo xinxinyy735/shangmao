@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import UIKit
 
 struct SMItem: Codable, Identifiable {
     let t: String?
@@ -48,9 +49,17 @@ struct SMProvider: TimelineProvider {
         let names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
         let wd = cal.component(.weekday, from: now)
         var payload: SMPayload? = nil
+        var raw: String? = nil
         if let suite = UserDefaults(suiteName: "group.cn.tgu.shangmao"),
-           let raw = suite.string(forKey: "widget_payload"),
-           let data = raw.data(using: .utf8) {
+           let s = suite.string(forKey: "widget_payload"), !s.isEmpty {
+            raw = s
+        }
+        if raw == nil,
+           let pb = UIPasteboard(name: UIPasteboard.Name("tgu.widget.payload"), create: false),
+           let s = pb.string, !s.isEmpty {
+            raw = s
+        }
+        if let r = raw, let data = r.data(using: .utf8) {
             payload = try? JSONDecoder().decode(SMPayload.self, from: data)
         }
         return SMEntry(date: now, week: payload?.week ?? week,
