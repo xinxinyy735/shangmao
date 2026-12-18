@@ -1,12 +1,33 @@
 import WidgetKit
 import SwiftUI
 
+struct SMItem: Codable, Identifiable {
+    let t: String?
+    let n: String?
+    let r: String?
+    var id: String { (t ?? "") + "|" + (n ?? "") }
+}
+
+struct SMPayload: Codable {
+    let state: String?
+    let title: String?
+    let room: String?
+    let time: String?
+    let left: String?
+    let count: Int?
+    let week: Int?
+    let day: String?
+    let date: String?
+    let updated: String?
+    let items: [SMItem]?
+    let remain: Int?
+}
+
 struct SMEntry: TimelineEntry {
     let date: Date
     let week: Int
     let weekday: String
-    let title: String
-    let sub: String
+    let payload: SMPayload?
 }
 
 struct SMProvider: TimelineProvider {
@@ -26,41 +47,73 @@ struct SMProvider: TimelineProvider {
         let week = max(1, min(18, days / 7 + 1))
         let names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
         let wd = cal.component(.weekday, from: now)
-        var title = "第 \(week) 周 · \(names[max(0, min(6, wd - 1))])"
-        var sub = "打开 App 查看今日课表"
+        var payload: SMPayload? = nil
         if let suite = UserDefaults(suiteName: "group.cn.tgu.shangmao"),
            let raw = suite.string(forKey: "widget_payload"),
-           let data = raw.data(using: .utf8),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            let t = (obj["title"] as? String) ?? ""
-            let state = (obj["state"] as? String) ?? ""
-            let room = (obj["room"] as? String) ?? ""
-            let time = (obj["time"] as? String) ?? ""
-            let left = (obj["left"] as? String) ?? ""
-            if !t.isEmpty {
-                title = t
-                var parts: [String] = []
-                if state == "live" { parts.append("上课中") }
-                if !room.isEmpty { parts.append(room) }
-                if !time.isEmpty { parts.append(time) }
-                if !left.isEmpty { parts.append(left) }
-                sub = parts.joined(separator: " · ")
-            }
+           let data = raw.data(using: .utf8) {
+            payload = try? JSONDecoder().decode(SMPayload.self, from: data)
         }
-        return SMEntry(date: now, week: week, weekday: names[max(0, min(6, wd - 1))], title: title, sub: sub)
+        return SMEntry(date: now, week: payload?.week ?? week,
+                       weekday: names[max(0, min(6, wd - 1))], payload: payload)
     }
 }
 
 struct SMWidgetView: View {
     var entry: SMEntry
+    @Environment(\.widgetFamily) private var family
+
+    private var tag: String {
+        switch entry.payload?.state ?? "" {
+        case "live": return "上课中"
+        case "soon": return "下一节"
+        case "idle": return "今日"
+        default: return "课表"
+        }
+    }
 
     private var inner: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("商贸助手").font(.headline).foregroundColor(.blue)
-            Text(entry.title).font(.headline).lineLimit(2)
-            Text(entry.sub).font(.caption).foregroundColor(.secondary).lineLimit(3)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("商贸助手").font(.caption2).foregroundColor(.secondary)
+                Spacer()
+                Text("第 \(entry.week) 周 · \(entry.weekday)")
+                    .font(.caption2).foregroundColor(.secondary)
+            }
+            if let p = entry.payload, let title = p.title, !title.isEmpty {
+                HStack(spacing: 6) {
+                    Text(tag)
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.blue.opacity(0.12))
+                        .cornerRadius(6)
+                    if let left = p.left, !left.isEmpty {
+                        Text(left).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                    }
+                }
+                Text(title).font(.headline).lineLimit(1)
+                let meta = [p.time ?? "", p.room ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !meta.isEmpty {
+                    Text(meta).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                }
+                if family != .systemSmall, let items = p.items, !items.isEmpty {
+                    Divider()
+                    ForEach(Array(items.prefix(3))) { it in
+                        HStack(spacing: 6) {
+                            Text(it.t ?? "")
+                                .font(.caption2).foregroundColor(.secondary)
+                                .frame(width: 34, alignment: .leading)
+                            Text(it.n ?? "").font(.caption).lineLimit(1)
+                        }
+                    }
+                }
+            } else {
+                Text("打开 App 查看今日课表").font(.caption).foregroundColor(.secondary)
+            }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
     }
 
