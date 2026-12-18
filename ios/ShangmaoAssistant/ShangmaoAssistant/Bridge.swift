@@ -30,6 +30,7 @@ enum BridgeJS {
           };
           if (window.TGU_SETVER) window.TGU_SETVER(window.__TGU_CACHE.version);
           if (window.TGU_SETNAME && window.__TGU_CACHE.nick) window.TGU_SETNAME(window.__TGU_CACHE.nick);
+          if (window.TGU_SETLOGO && window.__TGU_CACHE.logo) window.TGU_SETLOGO(window.__TGU_CACHE.logo);
         })();
         """
     }

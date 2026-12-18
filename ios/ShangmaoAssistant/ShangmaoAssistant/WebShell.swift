@@ -104,7 +104,7 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         let tbH5 = tbWeb.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? tbWeb
         let schemes: [String: String] = [
             "cainiao": "cainiao://",
-            "taobao": "taobao://" + "m.taobao.com/wow/z/uniapp/1011717/last-mile-fe/end-collect-platform/identity-code?x-ssr=true",
+            "taobao": "tbopen://m.taobao.com/tbopen/index.html?h5Url=" + tbH5,
             "taobao_pending": "tbopen://m.taobao.com/tbopen/index.html?h5Url=" + tbH5,
             "pinduoduo": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
             "pinduoduo_pending": "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE",
@@ -530,6 +530,8 @@ final class WebPanelController: UIViewController, WKNavigationDelegate {
         ucc.addUserScript(WKUserScript(source: BridgeJS.viewportJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let w = WKWebView(frame: CGRect(x: 0, y: 44, width: view.bounds.width, height: view.bounds.height - 44), configuration: cfg)
+        // WebPanel desktop UA
+        w.customUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
         w.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         w.navigationDelegate = self
         view.addSubview(w)
