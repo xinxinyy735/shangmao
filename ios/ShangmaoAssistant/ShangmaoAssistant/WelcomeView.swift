@@ -16,7 +16,7 @@ struct WelcomeGateView: View {
                     .font(.system(size: 16))
                     .foregroundColor(Color(red: 0x8A / 255, green: 0x8A / 255, blue: 0x93 / 255))
                 TextField("欢迎同学，写下你的名字", text: $name)
-                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal, 16).padding(.vertical, 14).background(Color.white).cornerRadius(18).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.08), lineWidth: 1))
                     .padding(.top, 8)
                 Button {
                     onDone(name.trimmingCharacters(in: .whitespacesAndNewlines))

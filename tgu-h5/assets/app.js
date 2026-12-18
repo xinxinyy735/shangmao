@@ -1481,7 +1481,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     root.hidden = true;
     root.innerHTML = '';
-    try { var _v = el('view'); if (_v) _v.style.overflow = ''; } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.remove('sheet-open'); } catch (e) { }
   }
   function handle() { return '<div class="handle"></div>'; }
   function hd(title, right) {
@@ -1517,7 +1517,7 @@ function refreshCxProgress() {
     else if (ui.sheet === 'capture') html = sheetCapture();
     root.hidden = false;
     root.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
-    try { var _v = el('view'); if (_v) _v.style.overflow = 'hidden'; } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.add('sheet-open'); } catch (e) { }
   }
 
   function sheetLogo() {

@@ -20,10 +20,10 @@ struct PortalCredsView: View {
                 TextField("学号 / 工号", text: $user)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal, 16).padding(.vertical, 14).background(Color.white).cornerRadius(18).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.08), lineWidth: 1))
                     .padding(.top, 8)
                 SecureField("密码", text: $pass)
-                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal, 16).padding(.vertical, 14).background(Color.white).cornerRadius(18).overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.08), lineWidth: 1))
                 Button {
                     let u = user.trimmingCharacters(in: .whitespaces)
                     if !u.isEmpty && !pass.isEmpty {

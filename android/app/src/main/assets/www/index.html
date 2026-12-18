@@ -428,7 +428,7 @@ em { font-style: normal; }
 .repair-form { display: flex; flex-direction: column; gap: 8px; }
 .repair-form .rf {
   display: block; width: 100%; box-sizing: border-box;
-  padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
+  padding: 16px 18px; border-radius: 22px; border: 1px solid var(--line);
   background: var(--card-2); color: var(--fg); font-size: 14px; font-family: inherit;
   -webkit-appearance: none; appearance: none;
 }
@@ -1287,6 +1287,13 @@ body.dark .cx-form .btn.primary, html[data-theme=dark] .cx-form .btn.primary { b
 .cx-bar { position: absolute; left: 0; right: 0; bottom: 2px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.06); overflow: hidden; }
 .cx-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#4f7cf7,#38c6b0); transition: width .4s ease; }
 .svc-note{margin:2px 0 10px;padding:7px 10px;border-radius:10px;background:#FFF6E8;color:#8A6100;font-size:12px;line-height:1.5}
+
+/* 禁止长按选中文本（输入框除外） */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* 弹窗打开时背景不响应触摸/滚动 */
+.app.sheet-open { pointer-events: none; }
+.app.sheet-open #view { overflow: hidden; }
 
 </style>
 </head>
@@ -3106,7 +3113,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     root.hidden = true;
     root.innerHTML = '';
-    try { var _v = el('view'); if (_v) _v.style.overflow = ''; } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.remove('sheet-open'); } catch (e) { }
   }
   function handle() { return '<div class="handle"></div>'; }
   function hd(title, right) {
@@ -3142,7 +3149,7 @@ function refreshCxProgress() {
     else if (ui.sheet === 'capture') html = sheetCapture();
     root.hidden = false;
     root.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
-    try { var _v = el('view'); if (_v) _v.style.overflow = 'hidden'; } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.add('sheet-open'); } catch (e) { }
   }
 
   function sheetLogo() {
