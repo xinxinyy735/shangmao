@@ -202,6 +202,21 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         return "data:image/png;base64," + data.base64EncodedString()
     }
 
+    private func widgetStatus() -> String {
+        var exists = false
+        var loadable = false
+        if let dir = Bundle.main.builtInPlugInsPath {
+            if let items = try? FileManager.default.contentsOfDirectory(atPath: dir) {
+                for it in items where it.hasSuffix(".appex") {
+                    exists = true
+                    let full = (dir as NSString).appendingPathComponent(it)
+                    if let b = Bundle(path: full), b.infoDictionary != nil { loadable = true }
+                }
+            }
+        }
+        return "{\"exists\":\(exists ? "true" : "false"),\"loadable\":\(loadable ? "true" : "false")}"
+    }
+
     private func fetchLatestRelease() -> String {
         let api = "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest"
         let urls = [
@@ -252,6 +267,8 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
                 out = Cx.shared.schedule(Int(arg) ?? 0)
             case "checkUpdate":
                 out = self.fetchLatestRelease()
+            case "widgetStatus":
+                out = self.widgetStatus()
             default:
                 out = ""
             }

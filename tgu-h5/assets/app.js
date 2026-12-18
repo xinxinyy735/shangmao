@@ -2053,6 +2053,7 @@ function refreshCxProgress() {
         '<div class="row"><span class="lb"><b>发布者</b><span>商贸助手 · 作者 Yxin</span></span></div>' +
         '<div class="row"><span class="lb"><b>数据</b><span>全部存本机 localStorage，无自建服务端</span></span></div>' +
         '<div class="row"><span class="lb"><b>登录</b><span>在系统 WebView 里打开学校登录页，App 不读不存密码</span></span></div>' +
+        (function () { __tguWidgetRow: try { if (window.TguNative && window.TguNative.widgetStatus) { var _w = JSON.parse(window.TguNative.widgetStatus() || '{}'); var _t = _w.loadable ? '已内置（去桌面长按添加）' : (_w.exists ? '扩展在包内但系统未加载' : '扩展未找到'); return '<div class="row"><span class="lb"><b>桌面小组件</b><span>' + _t + '</span></span></div>'; } } catch (e) { } return ''; })() +
       '</div>';
   }
   function sheetNote() {
