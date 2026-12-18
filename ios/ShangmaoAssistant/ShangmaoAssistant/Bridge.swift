@@ -68,6 +68,7 @@ enum BridgeJS {
       }
       window.TguNative = {
         openJw: function (mode, payload) { post('openJw', [mode || 'admin', payload || '']); },
+        saveState: function (json) { post('saveState', [json || '']); },
         notify: function (title, body) { post('notify', [title || '', body || '']); },
         scheduleAlarms: function (json) { post('scheduleAlarms', [json || '[]']); },
         copy: function (text) { post('copy', [text || '']); },

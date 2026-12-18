@@ -57,9 +57,7 @@ final class PortalViewController: UIViewController, WKNavigationDelegate, WKUIDe
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
         web.uiDelegate = self
-        if mode == "dorm" {
-            web.customUserAgent = desktopUA
-        }
+        web.customUserAgent = desktopUA
         view.addSubview(web)
 
         Logger.shared.i("portal open mode=\(mode) extract=\(extractJS.count)B")

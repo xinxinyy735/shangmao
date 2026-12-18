@@ -354,7 +354,7 @@ em { font-style: normal; }
 .sheet-root { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .38); animation: fade .18s ease; }
 .sheet-root[hidden] { display: none; }
 .sheet {
-  width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; background: var(--bg);
+  width: 100%; max-width: 480px; max-height: 88dvh; overscroll-behavior: contain; overflow-y: auto; background: var(--bg);
   border-radius: 26px 26px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
   animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); overscroll-behavior: contain;
 }
@@ -428,7 +428,7 @@ em { font-style: normal; }
 .repair-form { display: flex; flex-direction: column; gap: 8px; }
 .repair-form .rf {
   display: block; width: 100%; box-sizing: border-box;
-  padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+  padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
   background: var(--card-2); color: var(--fg); font-size: 14px; font-family: inherit;
   -webkit-appearance: none; appearance: none;
 }
@@ -1693,7 +1693,11 @@ body.dark .cx-form .btn.primary, html[data-theme=dark] .cx-form .btn.primary { b
     };
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    try {
+      var _s = JSON.stringify(state);
+      localStorage.setItem(KEY, _s);
+      try { if (window.TguNative && window.TguNative.saveState) window.TguNative.saveState(_s); } catch (e2) { }
+    }
     catch (e) { toast('浏览器存储已满，改动只在本次生效'); }
   }
   function persist() { save(); render(); }
@@ -3102,6 +3106,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     root.hidden = true;
     root.innerHTML = '';
+    try { var _v = el('view'); if (_v) _v.style.overflow = ''; } catch (e) { }
   }
   function handle() { return '<div class="handle"></div>'; }
   function hd(title, right) {
@@ -3137,6 +3142,7 @@ function refreshCxProgress() {
     else if (ui.sheet === 'capture') html = sheetCapture();
     root.hidden = false;
     root.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+    try { var _v = el('view'); if (_v) _v.style.overflow = 'hidden'; } catch (e) { }
   }
 
   function sheetLogo() {

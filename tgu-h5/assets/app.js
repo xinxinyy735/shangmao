@@ -68,7 +68,11 @@
     };
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    try {
+      var _s = JSON.stringify(state);
+      localStorage.setItem(KEY, _s);
+      try { if (window.TguNative && window.TguNative.saveState) window.TguNative.saveState(_s); } catch (e2) { }
+    }
     catch (e) { toast('浏览器存储已满，改动只在本次生效'); }
   }
   function persist() { save(); render(); }
@@ -1477,6 +1481,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     root.hidden = true;
     root.innerHTML = '';
+    try { var _v = el('view'); if (_v) _v.style.overflow = ''; } catch (e) { }
   }
   function handle() { return '<div class="handle"></div>'; }
   function hd(title, right) {
@@ -1512,6 +1517,7 @@ function refreshCxProgress() {
     else if (ui.sheet === 'capture') html = sheetCapture();
     root.hidden = false;
     root.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+    try { var _v = el('view'); if (_v) _v.style.overflow = 'hidden'; } catch (e) { }
   }
 
   function sheetLogo() {

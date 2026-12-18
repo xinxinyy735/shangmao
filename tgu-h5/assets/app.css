@@ -339,7 +339,7 @@ em { font-style: normal; }
 .sheet-root { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .38); animation: fade .18s ease; }
 .sheet-root[hidden] { display: none; }
 .sheet {
-  width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; background: var(--bg);
+  width: 100%; max-width: 480px; max-height: 88dvh; overscroll-behavior: contain; overflow-y: auto; background: var(--bg);
   border-radius: 26px 26px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
   animation: sheet-up .24s cubic-bezier(.2, .8, .2, 1); overscroll-behavior: contain;
 }
@@ -413,7 +413,7 @@ em { font-style: normal; }
 .repair-form { display: flex; flex-direction: column; gap: 8px; }
 .repair-form .rf {
   display: block; width: 100%; box-sizing: border-box;
-  padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+  padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
   background: var(--card-2); color: var(--fg); font-size: 14px; font-family: inherit;
   -webkit-appearance: none; appearance: none;
 }

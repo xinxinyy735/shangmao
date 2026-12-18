@@ -7,6 +7,7 @@
 //
 import SwiftUI
 import WidgetKit
+import UserNotifications
 import WebKit
 import UIKit
 import PhotosUI
@@ -41,6 +42,11 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         ucc.addUserScript(WKUserScript(source: BridgeJS.shim, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         // 移动视口 + 禁止文字自动放大（修复 iOS 页面被放大/横向裁切）
         ucc.addUserScript(WKUserScript(source: BridgeJS.viewportJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let _savedState = UserDefaults.standard.string(forKey: "tgu_state_v1") ?? ""
+        if !_savedState.isEmpty {
+            let js = "try{if(!localStorage.getItem('tgu.h5.state.v1'))localStorage.setItem('tgu.h5.state.v1', \(BridgeJS.jsString(_savedState)));}catch(e){}"
+            ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         cfg.userContentController = ucc
         if #available(iOS 14.0, *) {
             cfg.defaultWebpagePreferences.preferredContentMode = .mobile
@@ -120,6 +126,30 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         } else if let fb = fallback {
             UIApplication.shared.open(fb)
         }
+    }
+
+    private func scheduleAlarms(_ raw: String) {
+        guard let data = raw.data(using: .utf8),
+              let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        var n = 0
+        for it in arr {
+            if n >= 50 { break }
+            guard let at = (it["at"] as? Double) ?? ((it["at"] as? NSNumber)?.doubleValue),
+                  let title = it["title"] as? String, let body = it["body"] as? String else { continue }
+            let fireDate = Date(timeIntervalSince1970: at / 1000.0)
+            let interval = fireDate.timeIntervalSinceNow
+            if interval < 1 { continue }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+            center.add(UNNotificationRequest(identifier: "alarm-\(n)", content: content, trigger: trigger))
+            n += 1
+        }
+        Logger.shared.i("scheduled alarms \(n)")
     }
 
     private func jsCall(_ fn: String, _ json: String) {
@@ -228,6 +258,12 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
                     UIApplication.shared.open(url)
                 }
             }
+        case "saveState":
+            let json = (args.first as? String) ?? ""
+            UserDefaults.standard.set(json, forKey: "tgu_state_v1")
+        case "scheduleAlarms":
+            let raw = (args.first as? String) ?? "[]"
+            scheduleAlarms(raw)
         case "updateWidget":
             let payload = (args.first as? String) ?? "{}"
             if let d = UserDefaults(suiteName: "group.cn.tgu.shangmao") {
