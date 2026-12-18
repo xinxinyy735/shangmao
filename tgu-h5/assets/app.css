@@ -1279,3 +1279,11 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 /* 弹窗打开时背景不响应触摸/滚动 */
 .app.sheet-open { pointer-events: none; }
 .app.sheet-open #view { overflow: hidden; }
+
+/* 改名输入框：更大更圆 */
+.rf.rf-lg { padding: 18px 20px; border-radius: 24px; font-size: 17px; }
+/* 头像去掉白边 */
+.avatar.avatar-logo { padding: 0; background: transparent; }
+/* 弹窗打开时锁死底层滚动，弹窗自身可滚 */
+.sheet-root { touch-action: none; }
+.sheet { touch-action: auto; -webkit-overflow-scrolling: touch; }

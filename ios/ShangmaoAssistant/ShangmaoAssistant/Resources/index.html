@@ -1295,6 +1295,14 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
 .app.sheet-open { pointer-events: none; }
 .app.sheet-open #view { overflow: hidden; }
 
+/* 改名输入框：更大更圆 */
+.rf.rf-lg { padding: 18px 20px; border-radius: 24px; font-size: 17px; }
+/* 头像去掉白边 */
+.avatar.avatar-logo { padding: 0; background: transparent; }
+/* 弹窗打开时锁死底层滚动，弹窗自身可滚 */
+.sheet-root { touch-action: none; }
+.sheet { touch-action: auto; -webkit-overflow-scrolling: touch; }
+
 </style>
 </head>
 <body>
@@ -1755,8 +1763,8 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
     g = Math.max(0, Math.min(100, Number(g) || 0));
     var t = g / 100;
     var root = document.documentElement;
-    root.style.setProperty('--glass-alpha', t.toFixed(3));                    // 0 → 1，白色不透明度
-    root.style.setProperty('--glass-blur', (t >= 0.995 ? 0 : 26 * (1 - t) + 2).toFixed(1) + 'px'); // 0% 最糊
+    root.style.setProperty('--glass-alpha', (g <= 0 ? 0 : t).toFixed(3));                    // 0 → 1，白色不透明度
+    root.style.setProperty('--glass-blur', (t >= 0.995 ? 0 : (g <= 0 ? 44 : 26 * (1 - t) + 2)).toFixed(1) + 'px'); // 0% 最糊
     root.style.setProperty('--glass-sat', (1.85 - 0.85 * t).toFixed(2));       // 透明时更艳
     root.style.setProperty('--glass-bright', (1.08 - 0.08 * t).toFixed(2));
     root.style.setProperty('--glass-sheen', (0.22 * (1 - t) + 0.1).toFixed(3));
@@ -2925,7 +2933,7 @@ function refreshCxProgress() {
     }).join('') : '';
 
     // 学习通课表概览（数据来自 kb.chaoxing.com，不走学校门户）
-    var cxCourses = (state.cx && state.cx.courses) || [];
+    var cxCourses = (state.cx && state.cx.studyList && state.cx.studyList.length) ? state.cx.studyList : ((state.cx && state.cx.courses) || []);
     var thisWeek = cxCourses.filter(function (c) {
       var wk = c.weeks || [];
       return !wk.length || wk.indexOf(currentWeek()) >= 0;
@@ -2934,8 +2942,13 @@ function refreshCxProgress() {
         (thisWeek.length ? '<span class="cx-badge">本周 ' + thisWeek.length + ' 节</span>' : '') + '</div>' +
         (thisWeek.length
           ? '<div class="rows">' + thisWeek.slice(0, 6).map(function (c) {
+              var _meta = [];
+              if (c.day) _meta.push('周' + '一二三四五六日'.charAt((c.day || 1) - 1));
+              if (c.start && c.start > 0) _meta.push('第 ' + c.start + ' 节' + (c.span > 1 ? ' (连' + c.span + ')' : ''));
+              if (c.room) _meta.push(c.room);
+              if (!_meta.length && c.teacher) _meta.push(c.teacher);
               return '<div class="row"><span class="lb"><b>' + esc(c.name) + '</b><span>' +
-                esc(['周' + '一二三四五六日'.charAt((c.day || 1) - 1), '第 ' + c.start + ' 节' + (c.span > 1 ? ' (连' + c.span + ')' : ''), c.room].filter(Boolean).join(' · ')) +
+                esc(_meta.join(' · ')) +
                 '</span></span><span class="rt">' + esc(c.teacher || '') + '</span></div>';
             }).join('') + '</div>'
           : '<p class="card-desc">学习通里还没有课表数据（学校没把课表同步到学习通）。课表照样看「课程」页，那里是门户课表。</p>') +
@@ -3113,7 +3126,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     root.hidden = true;
     root.innerHTML = '';
-    try { var _a = document.querySelector('.app'); if (_a) _a.classList.remove('sheet-open'); } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.remove('sheet-open'); } catch (e) { } try { document.body.style.overflow = ''; var _vv = el('view'); if (_vv) _vv.style.overflow = ''; } catch (e) { }
   }
   function handle() { return '<div class="handle"></div>'; }
   function hd(title, right) {
@@ -3149,7 +3162,7 @@ function refreshCxProgress() {
     else if (ui.sheet === 'capture') html = sheetCapture();
     root.hidden = false;
     root.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
-    try { var _a = document.querySelector('.app'); if (_a) _a.classList.add('sheet-open'); } catch (e) { }
+    try { var _a = document.querySelector('.app'); if (_a) _a.classList.add('sheet-open'); } catch (e) { } try { document.body.style.overflow = 'hidden'; var _vv = el('view'); if (_vv) _vv.style.overflow = 'hidden'; } catch (e) { }
   }
 
   function sheetLogo() {
@@ -3167,7 +3180,7 @@ function refreshCxProgress() {
     var cur = state.profile.name || '';
     return handle() + hd('改名字') +
       '<p class="hint" style="margin:0 0 10px">课表页会这样跟你打招呼：「早上好，' + (cur ? esc(cur) : '小明') + '同学」</p>' +
-      '<input class="rf" id="renameInput" placeholder="比如：小明" value="' + esc(cur) + '">' +
+      '<input class="rf rf-lg" id="renameInput" placeholder="比如：小明" value="' + esc(cur) + '">' +
       '<div style="margin-top:14px;display:flex;gap:9px">' +
         '<button class="btn primary" data-act="rename-save">保存</button>' +
         '<button class="btn ghost" data-act="sheet-close">取消</button>' +
@@ -4260,7 +4273,17 @@ function refreshCxProgress() {
   };
 
   /* ================= 事件 ================= */
-  document.addEventListener('click', function (e) {
+  /* __tguActBridge: iOS 键盘弹起时首点被吞，touchend 直接派发 click */
+document.addEventListener('touchend', function (e) {
+  try {
+    var _el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!_el) return;
+    e.preventDefault();
+    _el.click();
+  } catch (err) { }
+}, { passive: false });
+
+document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!t) return;
     var act = t.getAttribute('data-act');
