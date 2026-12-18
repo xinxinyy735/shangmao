@@ -1540,9 +1540,9 @@ function refreshCxProgress() {
     var cur = state.profile.name || '';
     return handle() + hd('改名字') +
       '<p class="hint" style="margin:0 0 10px">课表页会这样跟你打招呼：「早上好，' + (cur ? esc(cur) : '小明') + '同学」</p>' +
-      '<input class="rf rf-lg" id="renameInput" placeholder="比如：小明" value="' + esc(cur) + '">' +
+      '<input class="rf rf-lg" id="renameInput" placeholder="比如：小明" value="' + esc(cur) + '" onkeydown="if(event.key==&#39;Enter&#39;&&window.__tguRenameSave){window.__tguRenameSave();}">' +
       '<div style="margin-top:14px;display:flex;gap:9px">' +
-        '<button class="btn primary" data-act="rename-save">保存</button>' +
+        '<button class="btn primary" data-act="rename-save" onclick="window.__tguRenameSave&&window.__tguRenameSave()">保存</button>' +
         '<button class="btn ghost" data-act="sheet-close">取消</button>' +
       '</div>';
   }
@@ -2570,6 +2570,20 @@ function refreshCxProgress() {
     return '1';
   };
   /** 原生壳把 App 版本号传进来（显示在「我的 / 关于」里） */
+  window.__tguRenameSave = function () {
+    try {
+      var _inp = el('renameInput');
+      var _nv = (_inp && _inp.value || '').trim();
+      if (!_nv) { toast('先写个名字'); return; }
+      state.profile.name = _nv.slice(0, 8);
+      save();
+      closeSheet();
+      render({ top: true });
+      toast('好，' + state.profile.name + '同学');
+    } catch (e) {
+      try { toast('改名失败：' + e.message); } catch (e2) { }
+    }
+  };
   window.TGU_SETVER = function (v) {
     if (!v) return '0';
     APP_VER = String(v);
