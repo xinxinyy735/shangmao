@@ -203,19 +203,29 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
     }
 
     private func fetchLatestRelease() -> String {
-        guard let url = URL(string: "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest") else { return "" }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 15
-        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        req.setValue("shangmao-app", forHTTPHeaderField: "User-Agent")
-        var out = ""
-        let sem = DispatchSemaphore(value: 0)
-        URLSession.shared.dataTask(with: req) { data, _, _ in
-            if let d = data, let s = String(data: d, encoding: .utf8) { out = s }
-            sem.signal()
-        }.resume()
-        _ = sem.wait(timeout: .now() + 18)
-        return out
+        let api = "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest"
+        let urls = [
+            api,
+            "https://gh-proxy.com/" + api,
+            "https://ghfast.top/" + api,
+            "https://ghproxy.net/" + api
+        ]
+        for u in urls {
+            guard let url = URL(string: u) else { continue }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 8
+            req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            req.setValue("shangmao-app", forHTTPHeaderField: "User-Agent")
+            var out = ""
+            let sem = DispatchSemaphore(value: 0)
+            URLSession.shared.dataTask(with: req) { data, _, _ in
+                if let d = data, let t = String(data: d, encoding: .utf8) { out = t }
+                sem.signal()
+            }.resume()
+            _ = sem.wait(timeout: .now() + 9)
+            if out.contains("\"tag_name\"") { return out }
+        }
+        return ""
     }
 
     // MARK: - 同步桥（JS prompt → 原生返回 JSON）

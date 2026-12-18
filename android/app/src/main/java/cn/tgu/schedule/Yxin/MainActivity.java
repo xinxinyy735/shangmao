@@ -280,34 +280,33 @@ public class MainActivity extends Activity {
     private class Bridge {
         @android.webkit.JavascriptInterface
         public String checkUpdate() {
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(
-                        "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest").openConnection();
-                c.setConnectTimeout(12000);
-                c.setReadTimeout(15000);
-                c.setRequestProperty("Accept", "application/vnd.github+json");
-                c.setRequestProperty("User-Agent", "shangmao-app");
-                java.io.InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
-                if (in == null) return "";
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                in.close();
-                c.disconnect();
-                return new String(bo.toByteArray(), "UTF-8");
-            } catch (Throwable t) {
-                return "";
+            String api = "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest";
+            String[] urls = new String[] {
+                    api,
+                    "https://gh-proxy.com/" + api,
+                    "https://ghfast.top/" + api,
+                    "https://ghproxy.net/" + api
+            };
+            for (String u : urls) {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(9000);
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setRequestProperty("User-Agent", "shangmao-app");
+                    java.io.InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+                    if (in == null) continue;
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                    in.close();
+                    c.disconnect();
+                    String text = new String(bo.toByteArray(), "UTF-8");
+                    if (text.indexOf("tag_name") >= 0) return text;
+                } catch (Throwable ignored) { }
             }
-        }
-        @JavascriptInterface
-        public void openJw(final String mode) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    openJwInternal(mode);
-                }
-            });
+            return "";
         }
 
         @android.webkit.JavascriptInterface

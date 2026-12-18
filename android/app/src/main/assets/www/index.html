@@ -5142,6 +5142,7 @@ document.addEventListener('click', function (e) {
   window.checkUpdate = function (manual) {
     if (window.__tguChecking) return;
     window.__tguChecking = true;
+    if (manual) tip('正在检查更新…');
     try {
       if (window.TguNative && window.TguNative.checkUpdate) {
         var raw = window.TguNative.checkUpdate() || '';
@@ -5150,10 +5151,17 @@ document.addEventListener('click', function (e) {
         if (jn && jn.tag_name) { window.__tguChecking = false; onRelease(jn, manual); return; }
       }
     } catch (e) { }
-    fetch(API, { headers: { 'Accept': 'application/vnd.github+json' } })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { window.__tguChecking = false; onRelease(j, manual); })
-      .catch(function () { window.__tguChecking = false; if (manual) tip('检查失败：网络不可用'); });
+    var urls = [API, 'https://gh-proxy.com/' + API, 'https://ghfast.top/' + API, 'https://ghproxy.net/' + API];
+    (function tryFetch(i) {
+      if (i >= urls.length) { window.__tguChecking = false; if (manual) tip('检查失败：网络不可用'); return; }
+      fetch(urls[i], { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.tag_name) { window.__tguChecking = false; onRelease(j, manual); }
+          else tryFetch(i + 1);
+        })
+        .catch(function () { tryFetch(i + 1); });
+    })(0);
   };
   function onRelease(j, manual) {
     var tag = j && j.tag_name ? String(j.tag_name) : '';
