@@ -1444,7 +1444,7 @@ function refreshCxProgress() {
       row('📊', '学业统计', '学期进度 · 周课时 · 考试周', 'stats') +
       row('🎓', '成绩与绩点', state.scores && state.scores.length ? (state.scores.length + ' 门 · 加权 ' + L.weighted(state.scores).avg.toFixed(1)) : '手动录入或从教务导入', 'grades') +
       row('🧩', '模块', '课表 · 绩点 · 考试倒计时', 'modules') +
-      row('🧪', '接口直连（测试）', '纯 HTTP 登录后拉取教务课表', 'jsbc-test') + row('🔄', '检查更新', '当前 v' + esc(APP_VER) + ' · 对比 GitHub 最新版', 'check-update') + row('ℹ️', '关于商贸助手', 'v' + esc(APP_VER), 'about') +
+      row('🧩', '接口功能（测试）', '用户信息 / 消息 / 通知 / 待办 一次拉取', 'api-test') + row('🧪', '接口直连（测试）', '纯 HTTP 登录后拉取教务课表', 'jsbc-test') + row('🔄', '检查更新', '当前 v' + esc(APP_VER) + ' · 对比 GitHub 最新版', 'check-update') + row('ℹ️', '关于商贸助手', 'v' + esc(APP_VER), 'about') +
       row('🐞', '向开发者报告问题', '生成加密报告，发给开发者排查', 'report') +
       '</div>' +
       '<div class="foot">商贸助手 v' + esc(APP_VER) + '<br>数据只存这台设备</div>';
@@ -1498,7 +1498,7 @@ function refreshCxProgress() {
     var root = el('sheetRoot');
     if (!ui.sheet) { root.hidden = true; root.innerHTML = ''; return; }
     var html = '';
-    if (ui.sheet === 'update' && window.__sheetUpdate) html = window.__sheetUpdate(); else if (ui.sheet === 'notify') html = sheetNotify();
+    if (ui.sheet === 'apiTest' && window.__sheetApiTest) html = window.__sheetApiTest(); else if (ui.sheet === 'update' && window.__sheetUpdate) html = window.__sheetUpdate(); else if (ui.sheet === 'notify') html = sheetNotify();
     else if (ui.sheet === 'quick') html = sheetQuick();
     else if (ui.sheet === 'course') html = sheetCourse();
     else if (ui.sheet === 'courseEdit') html = sheetCourseEdit();
@@ -2919,7 +2919,43 @@ document.addEventListener('click', function (e) {
       case 'modules': openSheet('modules'); break;
       case 'about': openSheet('about'); break;
       case 'check-update': if (window.checkUpdate) window.checkUpdate(true); break;
-      case 'jsbc-test': {
+      case 'api-test': {
+        (function () {
+          toast('接口探测中，请稍候…');
+          var creds = window.TguJsbc ? window.TguJsbc.creds() : { user: '', pass: '' };
+          if (!creds.user || !creds.pass) { toast('先在我的里填教务账号密码'); return; }
+          var c = new window.TguJsbc.Client(creds.user, creds.pass);
+          var tasks = [];
+          c.login().then(function () {
+            var list = [
+              ['getLoginUser', function () { return c.portalJson('/getLoginUser'); }],
+              ['getMessageCount', function () { return c.portalJson('/getMessageCount'); }],
+              ['getSidebarCount', function () { return c.portalJson('/getSidebarCount', { query: { wid: '32190398694937894' } }); }],
+              ['getNewsNotify', function () { return c.portalJson('/userNotify/getNewsNotify'); }],
+              ['getLoginUserAndGuest', function () { return c.portalJson('/getLoginUserAndGuest'); }],
+              ['card_TODO', function () { return c.execCard('32190398694937894', 'SYS_CARD_TODOTASK', 'render', { lang: 'zh_CN', platformType: 0 }); }],
+              ['card_PERSONALDATA', function () { return c.execCard('2550560642514622', 'SYS_CARD_PERSONALDATA', 'renderData', { lang: 'zh_CN', platformType: 0 }); }]
+            ];
+            var ps = list.map(function (it) {
+              return it[1]().then(function (j) { return { k: it[0], ok: true, v: j }; })
+                .catch(function (e) { return { k: it[0], ok: false, v: String(e && e.message || e) }; });
+            });
+            return Promise.all(ps);
+          }).then(function (arr) {
+            window.__apiTestData = arr.map(function (x) {
+              var t = '';
+              try { t = JSON.stringify(x.v); } catch (e) { t = String(x.v); }
+              return (x.ok ? '✔ ' : '✘ ') + x.k + '\n' + String(t).slice(0, 900);
+            }).join('\n\n');
+            if (openSheet) openSheet('apiTest'); else toast('拿不到界面');
+          }).catch(function (e) {
+            window.__apiTestData = '失败：' + (e && e.message ? e.message : e);
+            if (openSheet) openSheet('apiTest');
+          });
+        })();
+        break;
+      }
+case 'jsbc-test': {
         (function () {
           toast('接口直连：正在登录…');
           var creds = window.TguJsbc ? window.TguJsbc.creds() : { user: '', pass: '' };
@@ -3658,6 +3694,12 @@ document.addEventListener('click', function (e) {
     var res = await this.raq(url, { method: opts.method || 'GET', headers: h, body: payload });
     this.store(res);
     try { return JSON.parse(res.text); } catch (e) { return { errcode: '-1', errmsg: 'non-json', raw: (res.text || '').slice(0, 200) }; }
+  };
+  Client.prototype.execCard = async function (cardWid, cardId, method, param) {
+    return this.portalJson('/execCardMethod/' + cardWid + '/' + cardId, {
+      method: 'POST',
+      body: { cardId: cardId, cardWid: cardWid, method: method || 'renderData', param: param || { lang: 'zh_CN', platformType: 0 }, n: Math.random() }
+    });
   };
   Client.prototype.ensureJsxsd = async function (target) {
     if (this.jsxsd) return;
