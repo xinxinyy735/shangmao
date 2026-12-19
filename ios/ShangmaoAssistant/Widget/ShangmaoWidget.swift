@@ -22,6 +22,10 @@ struct SMPayload: Codable {
     let updated: String?
     let items: [SMItem]?
     let remain: Int?
+    let endAt: Double?
+    let startAt: Double?
+    let prog: Int?
+    let hint: String?
 }
 
 struct SMEntry: TimelineEntry {
@@ -71,13 +75,35 @@ struct SMWidgetView: View {
     var entry: SMEntry
     @Environment(\.widgetFamily) private var family
 
-    private var tag: String {
-        switch entry.payload?.state ?? "" {
-        case "live": return "上课中"
-        case "soon": return "下一节"
-        case "idle": return "今日"
-        default: return "课表"
+    private var p: SMPayload? { entry.payload }
+    private var itemCount: Int { (p?.items ?? []).count }
+    private var hasCourse: Bool { itemCount > 0 && (p?.title ?? "").isEmpty == false }
+    private var state: String { p?.state ?? "none" }
+
+    private var label: String {
+        if !hasCourse { return "今天无课" }
+        switch state {
+        case "live": return "正在上课"
+        case "soon": return "下一节课"
+        default: return "已下课"
         }
+    }
+
+    private var strongColor: Color {
+        if !hasCourse { return Color(red: 0x6B / 255.0, green: 0x72 / 255.0, blue: 0x80 / 255.0) }
+        switch state {
+        case "live": return Color(red: 0x22 / 255.0, green: 0xA0 / 255.0, blue: 0x5A / 255.0)
+        case "soon": return Color(red: 0x2F / 255.0, green: 0x6B / 255.0, blue: 0xDD / 255.0)
+        default: return Color(red: 0x6B / 255.0, green: 0x72 / 255.0, blue: 0x80 / 255.0)
+        }
+    }
+
+    private var rightText: String {
+        if !hasCourse { return "今天没课" }
+        let remain = max(0, p?.remain ?? 0)
+        if state == "live" { return "还剩 \(remain) 分钟" }
+        if state == "soon" { return "距上课 \(remain) 分钟" }
+        return "今天的课已上完"
     }
 
     private var inner: some View {
@@ -88,25 +114,24 @@ struct SMWidgetView: View {
                 Text("第 \(entry.week) 周 · \(entry.weekday)")
                     .font(.caption2).foregroundColor(.secondary)
             }
-            if let p = entry.payload, let title = p.title, !title.isEmpty {
+            if hasCourse, let course = p?.title, !course.isEmpty {
                 HStack(spacing: 6) {
-                    Text(tag)
+                    Text(label)
                         .font(.caption2.weight(.bold))
-                        .foregroundColor(.blue)
+                        .foregroundColor(strongColor)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.blue.opacity(0.12))
+                        .background(strongColor.opacity(0.14))
                         .cornerRadius(6)
-                    if let left = p.left, !left.isEmpty {
-                        Text(left).font(.caption2).foregroundColor(.secondary).lineLimit(1)
-                    }
+                    Spacer()
+                    Text(rightText).font(.caption2).foregroundColor(.secondary).lineLimit(1)
                 }
-                Text(title).font(.headline).lineLimit(1)
-                let meta = [p.time ?? "", p.room ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                Text(course).font(.headline).lineLimit(1)
+                let meta = [p?.time ?? "", p?.room ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
                 if !meta.isEmpty {
                     Text(meta).font(.caption).foregroundColor(.secondary).lineLimit(1)
                 }
-                if family != .systemSmall, let items = p.items, !items.isEmpty {
+                if family != .systemSmall, let items = p?.items, !items.isEmpty {
                     Divider()
                     ForEach(Array(items.prefix(3))) { it in
                         HStack(spacing: 6) {
@@ -114,11 +139,27 @@ struct SMWidgetView: View {
                                 .font(.caption2).foregroundColor(.secondary)
                                 .frame(width: 34, alignment: .leading)
                             Text(it.n ?? "").font(.caption).lineLimit(1)
+                            if let r = it.r, !r.isEmpty {
+                                Spacer(minLength: 2)
+                                Text(r).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                            }
                         }
                     }
                 }
             } else {
-                Text("打开 App 查看今日课表").font(.caption).foregroundColor(.secondary)
+                HStack(spacing: 6) {
+                    Text("今天无课")
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(strongColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(strongColor.opacity(0.14))
+                        .cornerRadius(6)
+                    Spacer()
+                    Text("今天没课").font(.caption2).foregroundColor(.secondary)
+                }
+                Text(p?.title ?? "今天没有课").font(.headline).lineLimit(1)
+                Text("打开 App 同步课表").font(.caption).foregroundColor(.secondary)
             }
             Spacer(minLength: 0)
         }
