@@ -4574,7 +4574,9 @@ document.addEventListener('click', function (e) {
               ['getNewsNotify', function () { return c.portalJson('/userNotify/getNewsNotify'); }],
               ['getLoginUserAndGuest', function () { return c.portalJson('/getLoginUserAndGuest'); }],
               ['card_TODO', function () { return c.execCard('32190398694937894', 'SYS_CARD_TODOTASK', 'render', { lang: 'zh_CN', platformType: 0 }); }],
-              ['card_PERSONALDATA', function () { return c.execCard('2550560642514622', 'SYS_CARD_PERSONALDATA', 'renderData', { lang: 'zh_CN', platformType: 0 }); }]
+              ['card_PERSONALDATA', function () { return c.execCard('2550560642514622', 'SYS_CARD_PERSONALDATA', 'renderData', { lang: 'zh_CN', platformType: 0 }); }],
+              ['jsxsd_cjcx_frm', function () { return c.jsxsdGet('/jsxsd/kscj/cjcx_frm'); }],
+              ['jsxsd_grade_list', function () { return c.grade(''); }]
             ];
             var ps = list.map(function (it) {
               return it[1]().then(function (j) { return { k: it[0], ok: true, v: j }; })
@@ -5361,6 +5363,30 @@ case 'jsbc-test': {
     var res = await this.raq(CLIENT + JXS_PREFIX + '/jsxsd/xskb/xskb_list.do', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Referer': CLIENT + JXS_PREFIX + '/jsxsd/framework/xsMainV.htmlx?jumpUrl=/xskb/xskb_list.do', 'Origin': CLIENT },
+      body: form
+    });
+    this.store(res);
+    return res.text || '';
+  };
+
+  Client.prototype.jsxsdGet = async function (path) {
+    await this.ensureJsxsd();
+    var res = await this.raq(CLIENT + JXS_PREFIX + path, {
+      headers: { 'Referer': CLIENT + JXS_PREFIX + '/jsxsd/framework/xsMainV.htmlx' }
+    });
+    this.store(res);
+    return res.text || '';
+  };
+  Client.prototype.grade = async function (term) {
+    await this.ensureJsxsd();
+    var form = 'xnxq01id=' + encodeURIComponent(term || '') + '&kcmc=&kch=&xsfs=all';
+    var res = await this.raq(CLIENT + JXS_PREFIX + '/jsxsd/kscj/cjcx_list', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Referer': CLIENT + JXS_PREFIX + '/jsxsd/kscj/cjcx_frm',
+        'Origin': CLIENT
+      },
       body: form
     });
     this.store(res);
