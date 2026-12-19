@@ -3084,7 +3084,7 @@ function refreshCxProgress() {
       row('📊', '学业统计', '学期进度 · 周课时 · 考试周', 'stats') +
       row('🎓', '成绩与绩点', state.scores && state.scores.length ? (state.scores.length + ' 门 · 加权 ' + L.weighted(state.scores).avg.toFixed(1)) : '手动录入或从教务导入', 'grades') +
       row('🧩', '模块', '课表 · 绩点 · 考试倒计时', 'modules') +
-      row('🔄', '检查更新', '当前 v' + esc(APP_VER) + ' · 对比 GitHub 最新版', 'check-update') + row('ℹ️', '关于商贸助手', 'v' + esc(APP_VER), 'about') +
+      row('🧪', '接口直连（测试）', '纯 HTTP 登录后拉取教务课表', 'jsbc-test') + row('🔄', '检查更新', '当前 v' + esc(APP_VER) + ' · 对比 GitHub 最新版', 'check-update') + row('ℹ️', '关于商贸助手', 'v' + esc(APP_VER), 'about') +
       row('🐞', '向开发者报告问题', '生成加密报告，发给开发者排查', 'report') +
       '</div>' +
       '<div class="foot">商贸助手 v' + esc(APP_VER) + '<br>数据只存这台设备</div>';
@@ -4559,6 +4559,23 @@ document.addEventListener('click', function (e) {
       case 'modules': openSheet('modules'); break;
       case 'about': openSheet('about'); break;
       case 'check-update': if (window.checkUpdate) window.checkUpdate(true); break;
+      case 'jsbc-test': {
+        (function () {
+          toast('接口直连：正在登录…');
+          var creds = window.TguJsbc ? window.TguJsbc.creds() : { user: '', pass: '' };
+          if (!creds.user || !creds.pass) { toast('先在我的里填教务账号密码'); return; }
+          var c = new window.TguJsbc.Client(creds.user, creds.pass);
+          c.login().then(function () {
+            return c.timetable('2026-2027-1');
+          }).then(function (html) {
+            var courses = window.TguJsbc.parseTimetable(html);
+            if (!courses.length) { toast('接口返回课表但解析为空'); return; }
+            state.courses = courses; save(); render({ top: true });
+            toast('接口直连成功：' + courses.length + ' 门课程');
+          }).catch(function (e) { toast('接口直连失败：' + (e && e.message ? e.message : e)); });
+        })();
+        break;
+      }
       case 'update-go': { var _uu = t.getAttribute('data-url') || ''; try { if (_uu && window.TguNative && window.TguNative.openExternal) window.TguNative.openExternal(_uu); } catch (e) { } break; }
       case 'logo': openSheet('logo'); break;
       case 'cx-login': {
@@ -5184,6 +5201,194 @@ document.addEventListener('click', function (e) {
     if (cmp(tag, window.__TGU_APPVER || '0') <= 0) { if (manual) tip('已是最新版本 v' + (window.__TGU_APPVER || '')); return; }
     window.__tguUpdateInfo = { tag: tag, notes: j.body || '', url: j.html_url || ('https://github.com/' + REPO + '/releases/latest') };
     if (window.__tguOpenSheet) window.__tguOpenSheet('update'); else tip('发现新版本 ' + tag);
+  };
+})();
+
+/* ===== 学校接口直连（测试版）：CAS 纯 HTTP 登录 + 门户 + 教务课表 ===== */
+(function () {
+  var CLIENT = 'https://client.casb.jsbc.edu.cn:5443';
+  var CAS_PREFIX = '/https/webvpnf632aa79d797ca3e26392ad110ba91c1c5f45d96500c642f102d02b1dfa601fc';
+  var PORTAL_PREFIX = '/https/webvpn867ff80c6a833af6ffd471764b0d4b7872725ffd1d963947cbdf8b64505b2832';
+  var JXS_PREFIX = '/https/webvpn9adfeeb952e8d7c3a6ee625ba0dd528b6a598f17a6f60bec01d57a751c95dbdf';
+  var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  var HOST_MAP = { 'authserver.jsbc.edu.cn': CAS_PREFIX, 'jwglqz.jsbc.edu.cn': JXS_PREFIX, 'ehall.jsbc.edu.cn': PORTAL_PREFIX };
+  var seq = 0, pending = {};
+  window.__tguHttpRes = function (id, json) {
+    var cb = pending[id]; if (!cb) return; delete pending[id];
+    try { cb(JSON.parse(json)); } catch (e) { cb({ status: 0, headers: {}, text: '' }); }
+  };
+  function http(o) {
+    return new Promise(function (res) {
+      var id = 'h' + (++seq); pending[id] = res;
+      try {
+        if (window.TguNative && window.TguNative.httpRequest) {
+          window.TguNative.httpRequest(JSON.stringify({ id: id, method: o.method || 'GET', url: o.url, headers: o.headers || {}, body: o.body || null }));
+        } else { delete pending[id]; res({ status: 0, headers: {}, text: '' }); }
+      } catch (e) { delete pending[id]; res({ status: 0, headers: {}, text: '' }); }
+    });
+  }
+
+  function Client(user, pass) { this.user = user; this.pass = pass; this.jar = {}; this.logged = false; this.jsxsd = false; }
+  Client.prototype.cookieHeader = function () { var a = []; for (var k in this.jar) a.push(k + '=' + this.jar[k]); return a.join('; '); };
+  Client.prototype.store = function (res) {
+    var sc = res.headers['set-cookie']; if (!sc) return;
+    var list = Array.isArray(sc) ? sc : [sc];
+    for (var i = 0; i < list.length; i++) {
+      var pair = String(list[i]).split(';')[0];
+      var j = pair.indexOf('=');
+      if (j > 0) this.jar[pair.slice(0, j).trim()] = pair.slice(j + 1).trim();
+    }
+  };
+  Client.prototype.rewrite = function (u) {
+    try { var x = new URL(u); var p = HOST_MAP[x.hostname]; return p ? CLIENT + p + x.pathname + x.search : x.toString(); } catch (e) { return u; }
+  };
+  Client.prototype.raq = function (url, opts) {
+    opts = opts || {};
+    var h = { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9' };
+    if (Object.keys(this.jar).length) h['Cookie'] = this.cookieHeader();
+    for (var k in (opts.headers || {})) h[k] = opts.headers[k];
+    return http({ method: opts.method || 'GET', url: url, headers: h, body: opts.body || null });
+  };
+  Client.prototype.follow = async function (url, opts, max) {
+    max = max || 20;
+    var res = await this.raq(url, opts);
+    for (var i = 0; i < max; i++) {
+      this.store(res);
+      var loc = res.headers['location'];
+      if (!loc || [301, 302, 303, 307, 308].indexOf(res.status) < 0) break;
+      var next = this.rewrite(new URL(loc, url).toString());
+      var hh = {};
+      for (var k in ((opts && opts.headers) || {})) if (k !== 'Content-Type' && k !== 'Content-Length') hh[k] = opts.headers[k];
+      url = next; opts = { method: 'GET', headers: hh };
+      res = await this.raq(url, opts);
+    }
+    return { res: res, url: url };
+  };
+  Client.prototype.login = async function () {
+    var casUrl = CLIENT + CAS_PREFIX + '/authserver/login?service=' + encodeURIComponent(CLIENT + '/enlink/api/client/callback/cas');
+    var first = await this.follow(casUrl);
+    var html = first.res.text || '';
+    function pick(re) { var m = html.match(re); return m ? m[1] : ''; }
+    var execution = pick(/name="execution"[^>]*value="([^"]*)"/);
+    var lt = pick(/name="lt"[^>]*value="([^"]*)"/);
+    var salt = pick(/id="pwdEncryptSalt"[^>]*value="([^"]+)"/);
+    if (!salt || !execution) throw new Error('CAS 登录页解析失败');
+    var enc = '';
+    try { enc = window.TguNative.jsbcEnc(salt, this.pass) || ''; } catch (e) { }
+    if (!enc) throw new Error('密码加密失败');
+    var body = 'username=' + encodeURIComponent(this.user) + '&password=' + encodeURIComponent(enc)
+      + '&captcha=&_eventId=submit&cllt=userNameLogin&lt=' + encodeURIComponent(lt)
+      + '&execution=' + encodeURIComponent(execution) + '&rmShown=1';
+    await this.follow(casUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Referer': casUrl, 'Origin': CLIENT }, body: body });
+    await this.follow(CLIENT + CAS_PREFIX + '/authserver/login?service=' + encodeURIComponent('https://ehall.jsbc.edu.cn/login'));
+    this.logged = true;
+    return this;
+  };
+  Client.prototype.portalJson = async function (path, opts) {
+    opts = opts || {};
+    if (!this.logged) await this.login();
+    var qs = '';
+    var q = opts.query || {};
+    for (var k in q) qs += encodeURIComponent(k) + '=' + encodeURIComponent(q[k]) + '&';
+    qs += 'enlink-vpn';
+    var url = CLIENT + PORTAL_PREFIX + '/' + String(path).replace(/^\//, '') + '?' + qs;
+    var h = { 'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest', 'localeLang': 'zh_CN', 'Referer': CLIENT + PORTAL_PREFIX + '/index.html' };
+    var payload = null;
+    if (opts.body !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(opts.body); }
+    var res = await this.raq(url, { method: opts.method || 'GET', headers: h, body: payload });
+    this.store(res);
+    try { return JSON.parse(res.text); } catch (e) { return { errcode: '-1', errmsg: 'non-json', raw: (res.text || '').slice(0, 200) }; }
+  };
+  Client.prototype.ensureJsxsd = async function (target) {
+    if (this.jsxsd) return;
+    target = target || '/xskb/xskb_list.do';
+    var sso = await this.follow(CLIENT + JXS_PREFIX + '/jsxsd/sso.jsp?jumpUrl=' + encodeURIComponent(target));
+    var html = sso.res.text || '';
+    var m = html.match(/window\.location\.href\s*=\s*'([^']+)'/);
+    if (m) {
+      var cas = new URL(m[1]);
+      var svc = cas.searchParams.get('service') || '';
+      if (!svc) throw new Error('jsxsd sso.jsp 未返回 service');
+      await this.follow(CLIENT + CAS_PREFIX + '/authserver/login?service=' + encodeURIComponent(svc));
+    }
+    this.jsxsd = true;
+  };
+  Client.prototype.timetable = async function (term) {
+    await this.ensureJsxsd();
+    var form = 'xnxq01id=' + encodeURIComponent(term || '2026-2027-1') + '&zc=&kbjcmsid=A86BE84C51154F1A871A5D3E80EF2AB2&sfFD=1&wkbkc=1';
+    var res = await this.raq(CLIENT + JXS_PREFIX + '/jsxsd/xskb/xskb_list.do', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Referer': CLIENT + JXS_PREFIX + '/jsxsd/framework/xsMainV.htmlx?jumpUrl=/xskb/xskb_list.do', 'Origin': CLIENT },
+      body: form
+    });
+    this.store(res);
+    return res.text || '';
+  };
+
+  function parseTimetable(html) {
+    var out = [];
+    if (!html) return out;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var table = doc.querySelector('#timetable');
+    if (!table) return out;
+    var trs = table.querySelectorAll('tr');
+    var rows = [];
+    for (var i = 0; i < trs.length; i++) {
+      var tds = trs[i].querySelectorAll('td');
+      if (tds.length === 7) rows.push(trs[i]);
+    }
+    for (var r = 0; r < rows.length; r++) {
+      var th = rows[r].querySelector('th');
+      var head = th ? (th.textContent || '').trim() : '';
+      var hm = head.match(/(\d+)\s*[-~]\s*(\d+)/);
+      var rStart = hm ? parseInt(hm[1], 10) : 1;
+      var rEnd = hm ? parseInt(hm[2], 10) : rStart;
+      var cells = rows[r].querySelectorAll('td');
+      for (var d = 0; d < cells.length; d++) {
+        var blocks = cells[d].querySelectorAll('div.kbcontent');
+        for (var b = 0; b < blocks.length; b++) {
+          var blk = blocks[b];
+          var fonts = blk.querySelectorAll('font');
+          if (!fonts.length) continue;
+          var name = (fonts[0].textContent || '').trim();
+          if (!name) continue;
+          var teacher = '', weeksTxt = '', room = '';
+          for (var f = 0; f < fonts.length; f++) {
+            var t = fonts[f].getAttribute('title') || '';
+            var v = (fonts[f].textContent || '').trim();
+            if (!v) continue;
+            if (t.indexOf('教师') >= 0) teacher = v;
+            else if (t.indexOf('周次') >= 0) weeksTxt = v;
+            else if (t.indexOf('教室') >= 0) room = v;
+          }
+          var ranges = [], start = rStart, end = rEnd;
+          var wm = weeksTxt.match(/([0-9,\-]+)\s*\(周\)/);
+          if (wm) {
+            ranges = wm[1].split(',').map(function (s) {
+              var p = s.split('-');
+              var a = parseInt(p[0], 10), bb = parseInt(p[1] || p[0], 10);
+              return [a, bb];
+            }).filter(function (p) { return !isNaN(p[0]) && !isNaN(p[1]); });
+          }
+          var sm = weeksTxt.match(/\[([0-9\-]+)\s*节\]/);
+          if (sm) {
+            var nums = sm[1].split('-').map(function (x) { return parseInt(x, 10); }).filter(function (n) { return !isNaN(n); });
+            if (nums.length) { start = Math.min.apply(null, nums); end = Math.max.apply(null, nums); }
+          }
+          out.push({ id: 'api' + out.length, name: name, teacher: teacher, room: room, day: d + 1, start: start, end: end, ranges: ranges });
+        }
+      }
+    }
+    return out;
+  }
+
+  window.TguJsbc = {
+    Client: Client,
+    parseTimetable: parseTimetable,
+    creds: function () {
+      try { if (window.TguNative && window.TguNative.jsbcCreds) return JSON.parse(window.TguNative.jsbcCreds() || '{}'); } catch (e) { }
+      return { user: '', pass: '' };
+    }
   };
 })();
 

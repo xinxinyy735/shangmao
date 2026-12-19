@@ -279,6 +279,46 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @android.webkit.JavascriptInterface
+        public String jsbcCreds() {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("user", Creds.user(MainActivity.this, Creds.PORTAL));
+                o.put("pass", Creds.pass(MainActivity.this, Creds.PORTAL));
+                return o.toString();
+            } catch (Throwable t) { return "{}"; }
+        }
+
+        @android.webkit.JavascriptInterface
+        public void httpRequest(final String reqJson) {
+            new Thread(new Runnable() { public void run() {
+                String out = doHttp(reqJson);
+                String id = "";
+                try { id = new org.json.JSONObject(reqJson).optString("id"); } catch (Throwable t) { }
+                final String js = "window.__tguHttpRes&&window.__tguHttpRes(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(out) + ")";
+                runOnUiThread(new Runnable() { public void run() {
+                    try { if (web != null) web.evaluateJavascript(js, null); } catch (Throwable t) { }
+                }});
+            }}).start();
+        }
+
+        @android.webkit.JavascriptInterface
+        public String jsbcEnc(String salt, String pwd) {
+            try {
+                String chars = "ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678";
+                java.util.Random r = new java.util.Random();
+                StringBuilder ivs = new StringBuilder();
+                for (int i = 0; i < 16; i++) ivs.append(chars.charAt(r.nextInt(chars.length())));
+                StringBuilder pre = new StringBuilder();
+                for (int i = 0; i < 64; i++) pre.append(chars.charAt(r.nextInt(chars.length())));
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding");
+                c.init(javax.crypto.Cipher.ENCRYPT_MODE,
+                        new javax.crypto.spec.SecretKeySpec(salt.getBytes("UTF-8"), "AES"),
+                        new javax.crypto.spec.IvParameterSpec(ivs.toString().getBytes("UTF-8")));
+                byte[] out = c.doFinal((pre.toString() + pwd).getBytes("UTF-8"));
+                return android.util.Base64.encodeToString(out, android.util.Base64.NO_WRAP);
+            } catch (Throwable t) { return ""; }
+        }
+        @android.webkit.JavascriptInterface
         public String checkUpdate() {
             String api = "https://api.github.com/repos/xinxinyy735/shangmao/releases/latest";
             String[] urls = new String[] {
@@ -1437,6 +1477,59 @@ public class MainActivity extends Activity {
             }
             decor.setSystemUiVisibility(flags);
         } catch (Throwable t) { }
+    }
+
+    private String doHttp(String reqJson) {
+        try {
+            org.json.JSONObject req = new org.json.JSONObject(reqJson);
+            String id = req.optString("id");
+            String urlStr = req.optString("url");
+            String method = req.optString("method", "GET");
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(urlStr).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(25000);
+            c.setRequestMethod(method);
+            org.json.JSONObject hs = req.optJSONObject("headers");
+            if (hs != null) {
+                java.util.Iterator<String> it = hs.keys();
+                while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, hs.optString(k)); }
+            }
+            String body = req.optString("body", "");
+            if (!"GET".equals(method) && body != null && !body.isEmpty()) {
+                c.setDoOutput(true);
+                java.io.OutputStream os = c.getOutputStream();
+                os.write(body.getBytes("UTF-8"));
+                os.close();
+            }
+            int code = c.getResponseCode();
+            java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            StringBuilder sb = new StringBuilder();
+            if (in != null) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                in.close();
+                sb.append(new String(bo.toByteArray(), "UTF-8"));
+            }
+            org.json.JSONObject hdrs = new org.json.JSONObject();
+            java.util.Map<String, java.util.List<String>> hf = c.getHeaderFields();
+            if (hf != null) {
+                for (java.util.Map.Entry<String, java.util.List<String>> e : hf.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null) continue;
+                    String key = e.getKey().toLowerCase();
+                    String val = e.getValue().size() > 0 ? e.getValue().get(0) : "";
+                    if (hdrs.has(key)) val = hdrs.optString(key) + "" + val;
+                    hdrs.put(key, val);
+                }
+            }
+            c.disconnect();
+            org.json.JSONObject out = new org.json.JSONObject();
+            out.put("id", id); out.put("status", code); out.put("headers", hdrs); out.put("text", sb.toString());
+            return out.toString();
+        } catch (Throwable t) {
+            return "{\"status\":0,\"headers\":{},\"text\":\"\"}";
+        }
     }
 
 }

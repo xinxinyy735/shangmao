@@ -70,6 +70,7 @@ enum BridgeJS {
       window.TguNative = {
         openJw: function (mode, payload) { post('openJw', [mode || 'admin', payload || '']); },
         saveState: function (json) { post('saveState', [json || '']); },
+        httpRequest: function (json) { post('httpRequest', [json || '{}']); },
         notify: function (title, body) { post('notify', [title || '', body || '']); },
         scheduleAlarms: function (json) { post('scheduleAlarms', [json || '[]']); },
         copy: function (text) { post('copy', [text || '']); },
@@ -88,6 +89,8 @@ enum BridgeJS {
         // 学习通：同步桥（prompt → 原生同步返回 JSON）
         cxLogin: function (u, pw) { return sync('cxLogin', JSON.stringify([u || '', pw || ''])); },
         checkUpdate: function () { return sync('checkUpdate', ''); },
+        jsbcEnc: function (salt, pwd) { return sync('jsbcEnc', JSON.stringify({ salt: salt || '', pwd: pwd || '' })); },
+        jsbcCreds: function () { return sync('jsbcCreds', ''); },
         widgetStatus: function () { return sync('widgetStatus', ''); },
         cxCourses: function () { return sync('cxCourses', ''); },
         cxNotices: function (n) { return sync('cxNotices', String(n || 2)); },

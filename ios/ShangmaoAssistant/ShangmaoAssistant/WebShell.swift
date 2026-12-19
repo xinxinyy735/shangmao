@@ -179,6 +179,51 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         }
     }
 
+    // MARK: - 学校接口 HTTP 代理
+
+    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask,
+                        willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest,
+                        completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
+    }
+
+    private func handleHttpRequest(_ reqJson: String) {
+        guard let d = reqJson.data(using: .utf8),
+              let req = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              let urlStr = req["url"] as? String, let url = URL(string: urlStr) else { return }
+        let id = (req["id"] as? String) ?? ""
+        var r = URLRequest(url: url)
+        r.httpMethod = (req["method"] as? String) ?? "GET"
+        r.timeoutInterval = 25
+        if let h = req["headers"] as? [String: Any] {
+            for (k, v) in h { r.setValue("\(v)", forHTTPHeaderField: k) }
+        }
+        if let body = req["body"] as? String, r.httpMethod != "GET" { r.httpBody = body.data(using: .utf8) }
+        let cfg = URLSessionConfiguration.ephemeral
+        let session = URLSession(configuration: cfg, delegate: NoRedirect(), delegateQueue: nil)
+        session.dataTask(with: r) { [weak self] data, resp, _ in
+            let http = resp as? HTTPURLResponse
+            var hdrs: [String: String] = [:]
+            if let all = http?.allHeaderFields {
+                for (k, v) in all { hdrs[String(describing: k).lowercased()] = String(describing: v) }
+            }
+            let payload: [String: Any] = [
+                "id": id,
+                "status": http?.statusCode ?? 0,
+                "headers": hdrs,
+                "text": String(data: data ?? Data(), encoding: .utf8) ?? ""
+            ]
+            let jsObj = (try? JSONSerialization.data(withJSONObject: payload))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            DispatchQueue.main.async {
+                self?.web?.evaluateJavaScript("window.__tguHttpRes&&window.__tguHttpRes(\(BridgeJS.jsString(id)),\(BridgeJS.jsString(jsObj)))", completionHandler: nil)
+            }
+        }.resume()
+    }
+
     // MARK: - 注入缓存
 
     private func injectCache() {
@@ -267,6 +312,13 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
                 out = Cx.shared.schedule(Int(arg) ?? 0)
             case "checkUpdate":
                 out = self.fetchLatestRelease()
+            case "jsbcCreds":
+                let cr = Creds()
+                let o = ["user": cr.user(realm: .portal), "pass": cr.pass(realm: .portal)]
+                out = (try? JSONSerialization.data(withJSONObject: o)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            case "jsbcEnc":
+                let a = (try? JSONSerialization.jsonObject(with: Data(arg.utf8))) as? [String: Any] ?? [:]
+                out = JsbcCrypto.encrypt(pwd: (a["pwd"] as? String) ?? "", salt: (a["salt"] as? String) ?? "")
             case "widgetStatus":
                 out = self.widgetStatus()
             default:
@@ -309,6 +361,8 @@ final class ShellViewController: UIViewController, WKScriptMessageHandler, WKNav
         case "scheduleAlarms":
             let raw = (args.first as? String) ?? "[]"
             scheduleAlarms(raw)
+        case "httpRequest":
+            handleHttpRequest((args.first as? String) ?? "{}")
         case "updateWidget":
             let payload = (args.first as? String) ?? "{}"
             if let d = UserDefaults(suiteName: "group.cn.tgu.shangmao") {
