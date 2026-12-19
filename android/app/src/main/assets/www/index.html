@@ -4214,7 +4214,8 @@ function refreshCxProgress() {
   window.__tguRenameSave = function () {
     try {
       var _inp = el('renameInput');
-      var _nv = (_inp && _inp.value || '').trim();
+      if (!_inp) return;
+      var _nv = (_inp.value || '').trim();
       if (!_nv) { toast('先写个名字'); return; }
       state.profile.name = _nv.slice(0, 8);
       save();
