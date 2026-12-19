@@ -2588,6 +2588,9 @@ function refreshCxProgress() {
   window.TGU_SETVER = function (v) {
     if (!v) return '0';
     APP_VER = String(v);
+    window.__TGU_APPVER = APP_VER;
+    window.__tguToast = toast;
+    window.__tguOpenSheet = openSheet;
     if (ui.sheet === 'about') renderSheet();
     else if (ui.tab === 'me') render({ top: false });
     return '1';
@@ -3153,16 +3156,7 @@ document.addEventListener('click', function (e) {
         break;
       }
       case 'rename': openSheet('rename'); break;
-      case 'rename-save': {
-        var nv = (el('renameInput') && el('renameInput').value || '').trim();
-        if (!nv) { toast('先写个名字'); break; }
-        state.profile.name = nv.slice(0, 8);
-        save();
-        closeSheet();
-        render({ top: true });
-        toast('好，' + state.profile.name + '同学');
-        break;
-      }
+      case 'rename-save': { if (window.__tguRenameSave) window.__tguRenameSave(); break; }
       case 'remind': openSheet('remind'); break;
       default: break;
     }
